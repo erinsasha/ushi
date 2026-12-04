@@ -1,0 +1,60 @@
+// A page as the tooltip texts tool reads it (tests/js/tips.cjs): a constant, a helper reading
+// it, a ternary with text before and after it, a script-string escape. Not run, only read.
+const TIPS = { a: 'A.', b: 'B.' };
+const tipOf = k => TIPS[k] || TIPS.a;
+el.innerHTML = `<button data-tip="Needs ${x ? '' : 'X.&#10;'}${tipOf(k)}">`;
+el.innerHTML = `<button data-tip="Opens it.${k === 'a' ? ' Keep it.' : ''}">`;
+el.innerHTML = '<button data-tip="Same as \`⌃⇧S\`.">';
+
+// Ternaries one inside another, and two paragraphs written with the escape of a string.
+el.innerHTML = `<a data-tip="${on ? isX ? 'Nested X.' : 'Nested Y.' : 'Nested Z.'}">`;
+el.innerHTML = '<b data-tip="Two lines.\nLine two.">';
+
+// Read as the browser shows it: the entities of the page, an escape inside a script string, and
+// a text after "||" that a plain text before it makes unreachable.
+const WIN = 'Use C:\\new paths.';
+el.innerHTML = '<i data-tip="Drag &amp; drop &lt;files&gt; here.">';
+el.innerHTML = `<i data-tip="${WIN}">`;
+el.innerHTML = `<i data-tip="${on ? 'One.' : 'Two.' || 'Three.'}">`;
+el.innerHTML = '<i data-tip="Tab:\tA.">';
+el.innerHTML = `<i data-tip="Dash:\u2014 done.">`;
+
+// Two escaped pieces side by side; entities a page can write; a help text that mentions the code
+// forms (not code); a tip set from the script is shown as written, entities included.
+const HELP = 'Call el.setAttribute("title", "x") and el.dataset.tip = y to change it.';
+el.innerHTML = `<a title="${esc(x)} and ${esc(y)} - see the Log">`;
+el.innerHTML = '<i data-tip="Tab here:&#9;end.">';
+el.innerHTML = '<i data-tip="Dash &mdash; here.">';
+el.innerHTML = '<i data-tip="lit: &amp;#10;">';
+btn.dataset.tip = 'Script.&#10;Literal.';
+
+/* A block comment: what stands in it is not code.
+el.innerHTML = '<b data-tip="Commented in a block.">'; btn.title = 'Commented in a block'; */
+
+// A division after a property named like a keyword: what stands in the comment after it is not code.
+const ratio = box.in / 2;
+// el.innerHTML = '<b data-tip="After a keyword division.">';
+
+// Titles: with data the tool cannot read, with text around it and without.
+el.innerHTML = `<a title="${sel.warning} - see the Log">`;
+el.innerHTML = `<a title="${esc(v.title)} · built ${esc(v.created)}">`;
+el.innerHTML = `<a title="${esc(t.url)}">`;
+el.innerHTML = `<span title="${esc(stageLabel(t, name))}: ${esc(waiting ? 'waiting for its turn' : s.status)}">`;
+el.innerHTML = '<a title="Main window">';
+
+// Through entries one after another (an array inside an object), an array of its own, and a tip
+// set from the script. The window's own title is not a control's.
+const EYE = { line: ['Hide the line', 'Show the line'], shot: ['Hide the shot', 'Show the shot'] };
+const WHAT = ['Describe', 'Do not describe'];
+el.innerHTML = `<button title="${esc(EYE[kind][h ? 1 : 0])}" data-tip="${WHAT[on ? 1 : 0]}">`;
+btn.title = WHAT[1];
+btn.dataset.tip = WHAT[0] + ' Now.';
+btn.title = t.path || '';
+btn.title = held ? 'On hold' : `${n} task(s) in progress`;
+document.title = `ushi · Batch`;
+
+// A helper whose body is a ternary of a literal and an entry of a constant. A tip written in a
+// comment is not code.
+const stageOf = (t, n) => (n === 'recognize' && t.kind === 'transcript' ? 'Import' : WHAT[n]);
+el.innerHTML = `<a title="${esc(stageOf(t, name))}">`;
+// btn.title = 'Commented title';

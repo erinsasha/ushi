@@ -146,7 +146,7 @@ def add(project: str, filename: str, data: bytes, sid: str | None, text: str | N
     """Store an external transcript; *text* = an already normalized version (else made here)."""
     suffix = Path(filename).suffix.lower()
     if suffix not in ALLOWED:
-        raise ValueError(f"Unsupported file type {suffix or '(none)'}: use .vtt, .docx, .txt or .srt")
+        raise ValueError(f"Unsupported file type {suffix or '(none)'}: use .vtt, .docx, .txt, .srt or .md")
     if not data:
         raise ValueError("The file is empty")
     if len(data) > MAX_BYTES:

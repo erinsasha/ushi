@@ -18,23 +18,23 @@
     </div>
 
     <nav class="crumbs">
-      <button class="crumb" id="folderBtn" data-menu="folderMenu"><span class="crumb-label">Project</span><span class="crumb-value" id="folderName">-</span><svg class="chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></button>
+      <button class="crumb" id="folderBtn" data-menu="folderMenu" data-tip="A project is a folder per client: its transcripts, the knowledge shared by all of them (notes, facts) and its voices.&#10;Click to switch to another project."><span class="crumb-label">Project</span><span class="crumb-value" id="folderName">-</span><svg class="chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></button>
       <span class="crumb-sep">/</span>
-      <button class="crumb" id="projectBtn" data-menu="projectMenu"><span class="crumb-label">Transcript</span><span class="crumb-value" id="projectName">-</span><svg class="chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></button>
-      <a class="icon-btn crumb-edit" id="manageBtn" href="/manage" title="Manage transcripts: rename, delete, open"><svg viewBox="0 0 20 20" class="ico"><path d="M13.5 3.5l3 3L7 16H4v-3z"/><path d="M11.5 5.5l3 3"/></svg></a>
+      <button class="crumb" id="projectBtn" data-menu="projectMenu" data-tip="A transcript keeps the recordings of one topic or meeting: its sessions, screenshots, frames and documents.&#10;Click to open another transcript of this project or to add one."><span class="crumb-label">Transcript</span><span class="crumb-value" id="projectName">-</span><svg class="chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></button>
+      <a class="icon-btn crumb-edit" id="manageBtn" href="/manage" title="Manage transcripts: rename, delete, open" data-tip="The Transcripts page: every transcript of this project with its sessions and documents."><svg viewBox="0 0 20 20" class="ico"><path d="M13.5 3.5l3 3L7 16H4v-3z"/><path d="M11.5 5.5l3 3"/></svg></a>
       <span class="crumb-sep">/</span>
-      <button class="crumb" id="sessionBtn" data-menu="sessionMenu"><span class="crumb-label">Session</span><span class="crumb-value" id="sessionName">-</span><svg class="chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></button>
+      <button class="crumb" id="sessionBtn" data-menu="sessionMenu" data-tip="One recording inside the transcript. By default a new recording is appended to the selected session.&#10;Click to open another session, or to start the next recording as a new one."><span class="crumb-label">Session</span><span class="crumb-value" id="sessionName">-</span><svg class="chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></button>
     </nav>
 
     <div class="top-actions">
-      <button class="capture-btn" id="captureBtn" title="What gets captured when you take a screenshot">
+      <button class="capture-btn" id="captureBtn" title="Screenshot area" data-tip="What a screenshot takes: the whole screen, an area you drag out, or one window.&#10;`⌃⇧S` and Snap capture it (while a video plays, they take its frame instead); `⌃⇧M` always takes the whole screen. Click to change.">
         <svg viewBox="0 0 20 20" class="ico"><path d="M3 7V5a2 2 0 0 1 2-2h2M13 3h2a2 2 0 0 1 2 2v2M17 13v2a2 2 0 0 1-2 2h-2M7 17H5a2 2 0 0 1-2-2v-2"/></svg>
         <span class="capture-kind" id="captureKind">Capture</span>
         <span class="capture-label" id="captureLabel">Full screen</span>
       </button>
-      <a class="ghost-btn settings-btn batch-btn" id="batchBtn" href="/batch" target="ushi-batch" title="Batch: a queue of YouTube videos to download, transcribe and beautify"><svg viewBox="0 0 20 20" class="ico"><path d="M4 5h12M4 10h12M4 15h7"/></svg>Batch<span class="tab-badge hidden" id="batchBadge"></span></a>
-      <button class="icon-btn" id="themeBtn" title="Toggle theme"><svg viewBox="0 0 20 20" class="ico"><path d="M10 3a7 7 0 1 0 7 7 5.5 5.5 0 0 1-7-7z"/></svg></button>
-      <button class="ghost-btn settings-btn" id="settingsBtn" title="Settings: AI provider, project, recognizer"><svg viewBox="0 0 24 24" class="ico"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+      <a class="ghost-btn settings-btn batch-btn" id="batchBtn" href="/batch" target="ushi-batch" title="Batch window" data-tip="Opens the Batch window: paste links (or pick files), each becomes a transcript of the chosen project.&#10;The badge counts the tasks not finished yet: running, waiting, queued or on hold."><svg viewBox="0 0 20 20" class="ico"><path d="M4 5h12M4 10h12M4 15h7"/></svg>Batch<span class="tab-badge hidden" id="batchBadge"></span></a>
+      <button class="icon-btn" id="themeBtn" title="Toggle theme" data-tip="Switches the interface between light and dark. The choice is remembered."><svg viewBox="0 0 20 20" class="ico"><path d="M10 3a7 7 0 1 0 7 7 5.5 5.5 0 0 1-7-7z"/></svg></button>
+      <button class="ghost-btn settings-btn" id="settingsBtn" title="Settings: AI, screen descriptions, this transcript, recognizer" data-tip="The AI for Beautify and chat, the model that describes screenshots, this transcript's knowledge folder and style, and the recognizer (Python, device, auto frames)."><svg viewBox="0 0 24 24" class="ico"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
     </div>
   </header>
 
@@ -49,10 +49,10 @@
     <section class="panel main-panel">
       <div class="panel-head">
         <div class="tabs" id="mainTabs">
-          <button class="tab active" data-tab="live">Transcript <span class="tab-count" id="lineCount"></span></button>
-          <button class="tab" data-tab="beautified">Beautified <span class="tab-badge" id="versionBadge"></span></button>
-          <button class="tab hidden" data-tab="summary" id="tabSummary" title="Generate only summary (Beautify menu)">Summary <span class="tab-dot hidden" id="summaryDot"></span></button>
-          <button class="tab hidden" data-tab="facts" id="tabFacts" title="Extract facts (Beautify menu): who said what, when and in what context">Facts <span class="tab-count" id="factsCount"></span></button>
+          <button class="tab active" data-tab="live" data-tip="The recognized speech line by line, with screenshots, auto frames and your own notes at the moment they belong to.&#10;Select any text in it to correct it or to say who said it.">Transcript <span class="tab-count" id="lineCount"></span></button>
+          <button class="tab" data-tab="beautified" data-tip="The document Beautify builds from the transcript: every utterance, real speakers, summaries and screenshots inline.&#10;Every run is kept as a new version.">Beautified <span class="tab-badge" id="versionBadge"></span></button>
+          <button class="tab hidden" data-tab="summary" id="tabSummary" title="Summary" data-tip="A short summary of the session, without the full document.&#10;It appears here once it is made from the Beautify menu.">Summary <span class="tab-dot hidden" id="summaryDot"></span></button>
+          <button class="tab hidden" data-tab="facts" id="tabFacts" title="Facts" data-tip="Who said what, when and in what context, one card per fact. Click a person to see only their facts, a tag to see only facts that have it.&#10;They come from the Beautify menu (Extract facts), and also go to the project knowledge: the other transcripts of the project read them.">Facts <span class="tab-count" id="factsCount"></span></button>
         </div>
         <div class="beautify-ctl" id="beautifyCtl"></div>
       </div>
@@ -60,12 +60,12 @@
       <div class="tab-body" id="tab-live">
         <div class="who-bar hidden" id="whoBar"></div>
         <div class="transcript" id="transcript"></div>
-        <button class="jump-live hidden" id="jumpLive">↓ Jump to live</button>
+        <button class="jump-live hidden" id="jumpLive" data-tip="Scrolls back to the latest line and follows the live recording again.">↓ Jump to live</button>
         <form class="note-bar hidden" id="noteBar" autocomplete="off">
           <span class="note-bar-ico">✍</span>
-          <textarea id="noteInput" rows="1" placeholder="Add your note at this moment… (not part of the transcript)"></textarea>
-          <span class="note-at hidden" id="noteAt"></span>
-          <button type="submit" class="primary-btn" id="noteSend" style="height:30px;font-size:12.5px">Add note</button>
+          <textarea id="noteInput" rows="1" placeholder="Add your note at this moment… (not part of the transcript)" data-tip="Your own comment on what is being said right now. It is kept apart from the transcript and put into the Beautified document as a callout.&#10;`↵` adds it, `⇧↵` starts a new line, `esc` clears it."></textarea>
+          <span class="note-at hidden" id="noteAt" data-tip="The moment the note is about: when you started typing."></span>
+          <button type="submit" class="primary-btn" id="noteSend" style="height:30px;font-size:12.5px" data-tip="Adds the note to the transcript at the moment shown next to it.">Add note</button>
         </form>
       </div>
 
@@ -92,16 +92,16 @@
     <aside class="panel side-panel">
       <div class="panel-head">
         <div class="tabs" id="sideTabs">
-          <button class="tab active" data-side="shots">Screenshots <span class="tab-count" id="shotCount"></span></button>
-          <button class="tab" data-side="frames" title="Automatic screen frames">Frames <span class="tab-count" id="frameCount"></span></button>
-          <button class="tab" data-side="chat">Ask <span class="tab-dot hidden" id="chatDot"></span></button>
-          <button class="tab" data-side="notes">Notes <span class="tab-count" id="notesCount"></span></button>
+          <button class="tab active" data-side="shots" data-tip="The screenshots taken while recording, newest first. The text on each is read (OCR), and Beautify uses it to fix names and tell speakers apart.&#10;Click the picture to open it; click the card to find its moment in the transcript.">Screenshots <span class="tab-count" id="shotCount"></span></button>
+          <button class="tab" data-side="frames" title="Auto frames" data-tip="Pictures taken automatically every second: of the screen while recording, of the video while transcribing one. Only the ones that show something new are kept.&#10;Turn Auto frames on before or during a recording.">Frames <span class="tab-count" id="frameCount"></span></button>
+          <button class="tab" data-side="chat" data-tip="A chat about this session: decisions, action items, who is who.&#10;Answers come from the transcript and your notes; with Claude Code, also from the screenshots.">Ask <span class="tab-dot hidden" id="chatDot"></span></button>
+          <button class="tab" data-side="notes" data-tip="What the AI should know about this transcript: who is who, the client, words it often mishears.&#10;Sent with every Beautify and Ask request; corrections also guide live recognition.">Notes <span class="tab-count" id="notesCount"></span></button>
         </div>
-        <button class="ghost-btn small hidden" id="snapSideBtn" title="Take a screenshot now">
+        <button class="ghost-btn small hidden" id="snapSideBtn" title="Take a screenshot of the capture area" data-tip="Puts a picture of what is on screen now into the transcript, at this moment. Same as `⌃⇧S`.">
           <svg viewBox="0 0 20 20" class="ico"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h1.8l1.2-2h5l1.2 2h1.8A1.5 1.5 0 0 1 17 7.5v7a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5z"/><circle cx="10" cy="11" r="2.8"/></svg>Snap
         </button>
-        <button class="ghost-btn small hidden" id="clearChatBtn" title="Start a new conversation">New chat</button>
-        <span class="save-state hidden" id="notesState"></span>
+        <button class="ghost-btn small hidden" id="clearChatBtn" title="Start a new conversation" data-tip="Erases the chat of this session. The transcript and the notes stay.">New chat</button>
+        <span class="save-state hidden" id="notesState" data-tip="The notes are saved as you type, after a short pause, into notes.md in the transcript's folder."></span>
       </div>
 
       <div class="side-body" id="side-shots">
@@ -116,8 +116,8 @@
       <div class="side-body hidden" id="side-chat">
         <div class="chat-log" id="chatLog"></div>
         <form class="composer" id="composer">
-          <textarea id="chatInput" rows="1" placeholder="Ask about the transcript…"></textarea>
-          <button type="submit" class="send-btn" id="sendBtn" title="Send (Enter)"><svg viewBox="0 0 20 20" class="ico"><path d="M4 10h11M11 5l5 5-5 5"/></svg></button>
+          <textarea id="chatInput" rows="1" placeholder="Ask about the transcript…" data-tip="Ask anything about this transcript. `↵` sends, `⇧↵` starts a new line."></textarea>
+          <button type="submit" class="send-btn" id="sendBtn" title="Send (↵)" data-tip="Sends the question; the answer appears above as it is written."><svg viewBox="0 0 20 20" class="ico"><path d="M4 10h11M11 5l5 5-5 5"/></svg></button>
         </form>
         <div class="composer-hint" id="composerHint">Recording keeps running while you chat.</div>
       </div>
@@ -125,25 +125,25 @@
       <div class="side-body hidden" id="side-notes">
         <div class="notes-help">Sent with every <b>Beautify</b> and <b>Ask</b> request for this transcript: who's who, the client, what was wrong last time. <b>Select text in the transcript</b> to add a correction or say who said it. Corrections also guide live recognition.</div>
         <div class="ext-box" id="extBox">
-          <div class="ext-head"><span class="ext-title">External transcript</span><button class="ghost-btn small" id="extUploadBtn" title="Teams transcript of the same meeting (.vtt, .docx, .txt)">Upload…</button><input type="file" id="extFile" accept=".vtt,.docx,.txt,.srt,.md" multiple hidden></div>
+          <div class="ext-head"><span class="ext-title">External transcript</span><button class="ghost-btn small" id="extUploadBtn" title="Upload external transcript" data-tip="Another tool's transcript of the same meeting (.vtt, .srt, .docx, .txt, .md). Beautify takes the speaker names from it and keeps our spelling of brands and terms.&#10;You can also drop the file anywhere in this tab.">Upload…</button><input type="file" id="extFile" accept=".vtt,.docx,.txt,.srt,.md" multiple hidden></div>
           <div class="ext-list" id="extList"></div>
         </div>
-        <textarea class="notes-area" id="notesArea" spellcheck="true" placeholder="e.g.&#10;We are the ... team. Client: ... &#10;Speaker at 11:06 is .....&#10;Don't call the system “XXXXX” - it's XXXXXY.&#10;&#10;## Corrections (speech-to-text: heard → meant)&#10;- &quot;hybrids&quot; → &quot;Hybris&quot;&#10;&#10;## Who said it (quote &lt;-- who said it)&#10;- &quot;Let's come back to pricing later&quot; &lt;-- Jane Doe"></textarea>
-        <div class="notes-foot"><span class="mono" id="notesPath" data-no-i18n></span><button class="link-btn notes-share" id="notesToFolder" title="Add these notes (or the selected lines) to the project's notes: every transcript of the project gets them">Send to project knowledge</button></div>
+        <textarea class="notes-area" id="notesArea" spellcheck="true" placeholder="e.g.&#10;We are the ... team. Client: ... &#10;Speaker at 11:06 is .....&#10;Don't call the system “XXXXX” - it's XXXXXY.&#10;&#10;## Corrections (speech-to-text: heard → meant)&#10;- &quot;hybrids&quot; → &quot;Hybris&quot;&#10;&#10;## Who said it (quote &lt;-- who said it)&#10;- &quot;Let's come back to pricing later&quot; &lt;-- Jane Doe" data-tip="The notes of this transcript, notes.md. Sent with every Beautify and Ask request.&#10;The headings “## Corrections” and “## Who said it” are read by the app: keep them as they are."></textarea>
+        <div class="notes-foot"><span class="mono" id="notesPath" data-no-i18n></span><button class="link-btn notes-share" id="notesToFolder" title="Send to project knowledge" data-tip="A note that is true for the whole project (a term, who the client is) belongs in the project's notes, which every transcript of the project gets.&#10;Select the lines to send only those; nothing selected sends everything.">Send to project knowledge</button></div>
       </div>
     </aside>
   </main>
 
   <!-- ── Status bar ──────────────────────────────────────── -->
   <footer class="statusbar">
-    <button class="console-toggle" id="consoleToggle"><span class="conn-dot" id="connDot"></span><span id="lastLog">Connecting…</span></button>
-    <div class="hotkeys"><kbd>⌃</kbd><kbd>⇧</kbd><kbd>S</kbd> screenshot <span class="dot-sep">·</span> <kbd>⌃</kbd><kbd>⇧</kbd><kbd>M</kbd> full screen <span class="dot-sep">·</span> <kbd>⌃</kbd><kbd>⇧</kbd><kbd>W</kbd> selected text</div>
+    <button class="console-toggle" id="consoleToggle" data-tip="The recognizer's latest message. Click to open the console with its full log: what was recognized, warnings and errors."><span class="conn-dot" id="connDot"></span><span id="lastLog">Connecting…</span></button>
+    <div class="hotkeys" data-tip="Shortcuts that work in any app while ushi is recording, or transcribing a video in real time: a screenshot of the capture area (while a video plays, its frame on screen), one of the whole screen, and the selected text put into the transcript as is."><kbd>⌃</kbd><kbd>⇧</kbd><kbd>S</kbd> screenshot <span class="dot-sep">·</span> <kbd>⌃</kbd><kbd>⇧</kbd><kbd>M</kbd> full screen <span class="dot-sep">·</span> <kbd>⌃</kbd><kbd>⇧</kbd><kbd>W</kbd> selected text</div>
   </footer>
 </div>
 
 <!-- Console drawer -->
 <div class="console hidden" id="console">
-  <div class="console-head"><span>Recognizer console</span><button class="ghost-btn small" id="consoleClose">Close</button></div>
+  <div class="console-head"><span>Recognizer console</span><button class="ghost-btn small" id="consoleClose" data-tip="Closes the console. The recognizer keeps running.">Close</button></div>
   <pre id="consoleLog" data-no-i18n></pre>
 </div>
 
@@ -161,6 +161,7 @@
 <div class="lightbox hidden" id="lightbox"></div>
 <div class="toasts" id="toasts"></div>
 
+<script src="/static/tooltip.js"></script>
 <script src="/static/i18n.js"></script>
 <script src="/static/app.js"></script>
 </body>

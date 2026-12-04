@@ -11,10 +11,10 @@
 </head>
 <body class="batch-page prompts-page">
 <header class="topbar">
-  <a class="brand" href="/" title="Main window"><img class="logo" src="/static/img/ushi-logo.png" alt=""><span class="brand-name">ushi</span></a>
+  <a class="brand" href="/" title="Main window" data-tip="Back to the main window: the live transcript and the recorder."><img class="logo" src="/static/img/ushi-logo.png" alt=""><span class="brand-name">ushi</span></a>
   <div class="b-title">Prompts <span class="b-sub" id="projSub"></span></div>
   <div class="top-actions">
-    <button class="icon-btn" id="themeBtn" title="Toggle theme"><svg viewBox="0 0 20 20" class="ico"><path d="M10 3a7 7 0 1 0 7 7 5.5 5.5 0 0 1-7-7z"/></svg></button>
+    <button class="icon-btn" id="themeBtn" title="Toggle theme" data-tip="Switches the interface between light and dark. The choice is remembered."><svg viewBox="0 0 20 20" class="ico"><path d="M10 3a7 7 0 1 0 7 7 5.5 5.5 0 0 1-7-7z"/></svg></button>
   </div>
 </header>
 
@@ -23,6 +23,7 @@
   <section class="panel p-edit" id="edit"></section>
 </main>
 <div class="toasts" id="toasts"></div>
+<script src="/static/tooltip.js"></script>
 <script src="/static/prompts.js"></script>
 </body>
 </html>

@@ -466,6 +466,15 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
 .toast.download { flex-direction: column; align-items: stretch; gap: 7px; min-width: 300px; }
 .dl-bar { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--panel) 25%, transparent); overflow: hidden; }
 .dl-bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 2px; transition: width .6s ease; }
+
+/* ── Tooltip (tooltip.js: a control's data-tip once the pointer rested on it for 2 s).
+   It lets the pointer through, so it can never be scrolled: what is too tall for the window is cut ── */
+.tip { position: fixed; z-index: 90; max-width: min(340px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: hidden; padding: 9px 12px; border-radius: 10px; background: var(--ink); color: var(--panel); box-shadow: var(--shadow-pop); font-size: 12.5px; line-height: 1.45; overflow-wrap: anywhere; pointer-events: none; animation: tipIn .12s ease-out; }
+.tip .tip-h { font-weight: 650; font-size: 13px; margin-bottom: 4px; }
+.tip > div + div { margin-top: 5px; }
+.tip kbd { background: color-mix(in srgb, var(--panel) 16%, transparent); border-color: color-mix(in srgb, var(--panel) 40%, transparent); border-bottom-width: 1px; color: inherit; }
+@keyframes tipIn { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tip { animation: none; } }
 .ai-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin-bottom: 18px; }
 .ai-card { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); }
 .ai-card span { font-size: 12px; color: var(--faint); line-height: 1.35; }

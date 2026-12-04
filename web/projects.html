@@ -12,24 +12,25 @@
 </head>
 <body class="batch-page manage-page projects-page">
 <header class="topbar">
-  <a class="brand" href="/" title="Main window"><img class="logo" src="/static/img/ushi-logo.png" alt=""><span class="brand-name">ushi</span></a>
+  <a class="brand" href="/" title="Main window" data-tip="Back to the main window: the live transcript and the recorder."><img class="logo" src="/static/img/ushi-logo.png" alt=""><span class="brand-name">ushi</span></a>
   <div class="b-title">Projects <span class="b-sub">a folder per client: its transcripts and what is known across them</span></div>
   <div class="top-actions">
-    <a class="ghost-btn settings-btn" href="/manage" id="manageLink" title="All transcripts: rename, delete, open">Transcripts</a>
-    <button class="icon-btn" id="themeBtn" title="Toggle theme"><svg viewBox="0 0 20 20" class="ico"><path d="M10 3a7 7 0 1 0 7 7 5.5 5.5 0 0 1-7-7z"/></svg></button>
-    <a class="ghost-btn settings-btn" href="/" id="mainLink" title="Back to the main window">Main window</a>
+    <a class="ghost-btn settings-btn" href="/manage" id="manageLink" data-tip="The Transcripts page: every transcript, to rename, delete or open.">Transcripts</a>
+    <button class="icon-btn" id="themeBtn" title="Toggle theme" data-tip="Switches the interface between light and dark. The choice is remembered."><svg viewBox="0 0 20 20" class="ico"><path d="M10 3a7 7 0 1 0 7 7 5.5 5.5 0 0 1-7-7z"/></svg></button>
+    <a class="ghost-btn settings-btn" href="/" id="mainLink" data-tip="Back to the main window: the live transcript and the recorder.">Main window</a>
   </div>
 </header>
 
 <main class="pf-main">
   <aside class="pf-side">
     <div class="pf-list" id="folders"><div class="pm-loading"><span class="spinner"></span>Loading…</div></div>
-    <button class="ghost-btn pf-add" id="addBtn"><span class="pf-plus">+</span>New project…</button>
+    <button class="ghost-btn pf-add" id="addBtn" data-tip="Creates a project: a folder for one client, anywhere you like. Its transcripts and what is known across them go there."><span class="pf-plus">+</span>New project…</button>
   </aside>
   <section class="pf-detail" id="detail"></section>
 </main>
 <div class="modal-backdrop hidden" id="modal"><div class="modal" id="modalBody"></div></div>
 <div class="toasts" id="toasts"></div>
+<script src="/static/tooltip.js"></script>
 <script src="/static/i18n.js"></script>
 <script src="/static/projects.js"></script>
 </body>

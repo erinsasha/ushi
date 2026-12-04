@@ -47,10 +47,12 @@ const ICON = {
   notes: '<svg viewBox="0 0 20 20" class="ico"><path d="M5 3h10v14H5z"/><path d="M8 7h4M8 10h4M8 13h2"/></svg>',
   chat: '<svg viewBox="0 0 20 20" class="ico"><path d="M4 4h12v9H8l-4 3z"/></svg>',
 };
-const STATUS = {
-  new: ['New', 'not extracted yet'], changed: ['Changed', 'new sessions or a new Beautified version since the extraction'],
-  done: ['Extracted', 'facts are up to date'], edited: ['Edited', 'the facts file was changed by hand: Extract leaves it alone'],
-  empty: ['Empty', 'no speech yet'],
+const STATUS = { new: 'New', changed: 'Changed', done: 'Extracted', edited: 'Edited', empty: 'Empty' };
+// What a transcript's status means for its facts: the status's tooltip
+const STATUS_TIP = {
+  new: 'not extracted yet', changed: 'new speech, new sessions or a new Beautified version since the extraction',
+  done: 'facts are up to date', edited: 'the facts file was changed by hand: Extract facts leaves it alone',
+  empty: 'no speech yet',
 };
 
 const st = { folders: [], fid: null, data: null, renaming: false, voices: null, voiceEval: null, clips: { project: false, personal: false } };
@@ -63,9 +65,9 @@ const cur = () => st.folders.find(f => f.id === st.fid);
 // ── Folder list ─────────────────────────────────────────────────────────────
 function renderFolders() {
   $('#folders').innerHTML = st.folders.map(f => `
-    <button class="pf-item ${f.id === st.fid ? 'on' : ''}" data-f="${esc(f.id)}">
-      <span class="pf-item-name">${esc(f.name)}${f.default ? ' <span class="pf-tag">default</span>' : ''}</span>
-      <span class="pf-item-sub">${f.count} transcript${f.count === 1 ? '' : 's'}${f.exists ? '' : ' · <span class="b-bad">folder missing</span>'}</span>
+    <button class="pf-item ${f.id === st.fid ? 'on' : ''}" data-f="${esc(f.id)}" data-tip="Shows this project: its knowledge, transcripts and voices.">
+      <span class="pf-item-name">${esc(f.name)}${f.default ? ' <span class="pf-tag" data-tip="The default project: the folder where the app keeps its data. It is always in the list and cannot be removed from it.">default</span>' : ''}</span>
+      <span class="pf-item-sub">${f.count} transcript${f.count === 1 ? '' : 's'}${f.exists ? '' : ' · <span class="b-bad" data-tip="The folder of this project is not on the disk right now: moved, renamed, or on a drive that is not connected.">folder missing</span>'}</span>
       <span class="pf-item-path mono" data-no-i18n>${esc(f.path)}</span>
     </button>`).join('');
 }
@@ -109,7 +111,7 @@ function jobLine(job) {
     return `<div class="pf-job running"><span class="spinner"></span>
       <div class="pf-job-main"><b>Extracting facts</b> · ${k + 1} of ${n}: <span class="mono">${esc(job.current || '…')}</span>${job.step ? ` <span class="pf-muted">(${esc(job.step)})</span>` : ''}
         <div class="pf-bar"><i style="width:${n ? Math.round(100 * k / n) : 0}%"></i></div></div>
-      <button class="ghost-btn small" id="stopBtn" ${job.stop ? 'disabled' : ''}>${job.stop ? 'Stopping…' : 'Stop after this one'}</button></div>`;
+      <button class="ghost-btn small" id="stopBtn" ${job.stop ? 'disabled' : ''} data-tip="Ends the extraction after the transcript being processed. The rest can be extracted later.">${job.stop ? 'Stopping…' : 'Stop after this one'}</button></div>`;
   }
   const errs = Object.entries(job.errors || {});
   const what = job.status === 'stopped' ? 'Stopped' : job.todo.length ? 'Done' : 'Nothing new to extract';
@@ -118,28 +120,28 @@ function jobLine(job) {
 }
 
 function fileRow(f) {
-  const kind = f.kind === 'notes' ? `<span class="pf-badge notes">Project notes</span>`
-    : f.kind === 'facts' ? `<span class="pf-badge facts" title="Extracted from the transcript “${esc(f.transcript)}”">Facts</span>` : '<span class="pf-badge">File</span>';
+  const kind = f.kind === 'notes' ? `<span class="pf-badge notes" data-tip="The project's notes: corrections and who's who for every transcript of the project. Every Beautify reads them; new transcripts start with a copy.">Project notes</span>`
+    : f.kind === 'facts' ? `<span class="pf-badge facts" title="Extracted from the transcript “${esc(f.transcript)}”" data-tip="The facts extracted from a transcript of this project.">Facts</span>` : '<span class="pf-badge" data-tip="A file of the project knowledge: every Beautify of the project reads it.">File</span>';
   return `<div class="pf-file" data-file="${esc(f.name)}">
     <span class="pf-ficon">${f.kind === 'notes' ? ICON.notes : ICON.doc}</span>
-    <button class="pf-fname mono" data-edit title="Open to read or edit" data-no-i18n>${esc(f.name)}</button>
-    ${kind}${f.edited ? '<span class="pf-badge edited" title="Changed by hand since the extraction: Extract facts leaves it alone">edited</span>' : ''}
+    <button class="pf-fname mono" data-edit data-tip="Opens the file to read or edit." data-no-i18n>${esc(f.name)}</button>
+    ${kind}${f.edited ? '<span class="pf-badge edited" data-tip="Changed by hand since the extraction: Extract facts leaves it alone.">edited</span>' : ''}
     <span class="pf-fmeta">${fmtSize(f.size)} · ${esc(fmtTime(f.mtime))}</span>
     <span class="pf-factions">
-      ${f.kind === 'facts' ? `<button class="ghost-btn small" data-reextract="${esc(f.transcript)}" title="Extract the facts of “${esc(f.transcript)}” again (replaces this file)">Re-extract</button>` : ''}
-      <button class="ghost-btn small" data-edit>${ICON.edit}Edit</button>
-      <button class="ghost-btn small pm-del" data-delete>${ICON.trash}</button>
+      ${f.kind === 'facts' ? `<button class="ghost-btn small" data-reextract="${esc(f.transcript)}" data-tip="Extracts the facts of that transcript again, replacing this file.">Re-extract</button>` : ''}
+      <button class="ghost-btn small" data-edit data-tip="Opens the file to read or edit.">${ICON.edit}Edit</button>
+      <button class="ghost-btn small pm-del" data-delete data-tip="Deletes the file from the knowledge; Beautify stops reading it.">${ICON.trash}</button>
     </span></div>`;
 }
 
 function transcriptRow(t) {
-  const [label, help] = STATUS[t.status] || [t.status, ''];
+  const label = STATUS[t.status] || t.status;
   return `<div class="pf-tr">
-    <a class="pf-tname" href="/?${new URLSearchParams({ project: t.name })}" title="Open in the main window" data-no-i18n>${esc(t.name)}</a>
+    <a class="pf-tname" href="/?${new URLSearchParams({ project: t.name })}" data-tip="Opens this transcript in the main window." data-no-i18n>${esc(t.name)}</a>
     <span class="pf-muted">${t.sessions} session${t.sessions === 1 ? '' : 's'}</span>
-    <span class="pf-status ${t.status}" title="${esc(help)}">${label}</span>
+    <span class="pf-status ${t.status}" title="${STATUS_TIP[t.status] || ''}">${label}</span>
     <span class="pf-muted pf-when">${t.extracted ? `extracted ${esc(t.extracted)}` : ''}</span>
-    ${t.status !== 'empty' && t.status !== 'new' ? `<button class="link-btn" data-reextract="${esc(t.name)}">Re-extract</button>` : '<span></span>'}
+    ${t.status !== 'empty' && t.status !== 'new' ? `<button class="link-btn" data-reextract="${esc(t.name)}" data-tip="Extracts the facts of this transcript again, replacing its facts file.">Re-extract</button>` : '<span></span>'}
   </div>`;
 }
 
@@ -148,24 +150,24 @@ function renderDetail() {
   const running = job && job.status === 'running';
   const todo = d.transcripts.filter(t => t.status === 'new' || t.status === 'changed').length;
   const head = st.renaming
-    ? `<form class="pm-rename" id="renameForm"><input class="field" name="name" value="${esc(f.name)}" autocomplete="off">
-         <button class="primary-btn small" type="submit">Rename</button><button class="ghost-btn small" type="button" id="renameCancel">Cancel</button></form>`
+    ? `<form class="pm-rename" id="renameForm"><input class="field" name="name" value="${esc(f.name)}" autocomplete="off" data-tip="The new name of the project in the list; the folder on disk keeps its name.">
+         <button class="primary-btn small" type="submit" data-tip="Renames the project in the list; the folder on disk keeps its name.">Rename</button><button class="ghost-btn small" type="button" id="renameCancel" data-tip="Closes the renaming; the name stays.">Cancel</button></form>`
     : `<h1 class="pf-h1">${esc(f.name)}</h1>`;
   $('#detail').innerHTML = `
     <div class="panel pf-card pf-head">
       <div class="pf-head-row">
         <div class="pf-names">${head}
-          <div class="pf-path mono" data-no-i18n title="The project folder">${esc(f.path)}</div>
+          <div class="pf-path mono" data-no-i18n data-tip="The folder of the project on disk.">${esc(f.path)}</div>
           <div class="pf-muted">Transcripts: <span class="mono" data-no-i18n>${esc(f.transcripts)}</span></div></div>
         <div class="pm-actions">
-          <button class="ghost-btn small" data-reveal="folder">${ICON.folder}Open</button>
-          <button class="ghost-btn small" id="renameBtn">${ICON.edit}Rename</button>
-          ${f.default ? '' : `<button class="ghost-btn small pm-del" id="removeBtn" title="Forget this project here; nothing on disk is deleted">${ICON.trash}Remove from list</button>`}
+          <button class="ghost-btn small" data-reveal="folder" data-tip="Shows the project folder in the file manager.">${ICON.folder}Open</button>
+          <button class="ghost-btn small" id="renameBtn" data-tip="Renames the project in the list; the folder on disk keeps its name.">${ICON.edit}Rename</button>
+          ${f.default ? '' : `<button class="ghost-btn small pm-del" id="removeBtn" data-tip="Forgets the project here; nothing is deleted from the disk.">${ICON.trash}Remove from list</button>`}
         </div>
       </div>
-      <div class="pf-links"><a class="link-btn" href="/?folder=${encodeURIComponent(f.id)}">Open in the main window</a>
-        <a class="link-btn" href="/manage?folder=${encodeURIComponent(f.id)}">Manage its transcripts</a>
-        <a class="link-btn" href="/batch?folder=${encodeURIComponent(f.id)}">Batch into it</a></div>
+      <div class="pf-links"><a class="link-btn" href="/?folder=${encodeURIComponent(f.id)}" data-tip="The main window, with this project selected.">Open in the main window</a>
+        <a class="link-btn" href="/manage?folder=${encodeURIComponent(f.id)}" data-tip="The Transcripts page of this project.">Manage its transcripts</a>
+        <a class="link-btn" href="/batch?folder=${encodeURIComponent(f.id)}" data-tip="Opens the Batch window, with this project as the destination.">Batch into it</a></div>
     </div>
 
     <div class="panel pf-card pf-soon">${ICON.chat}<div><b>Ask the project</b> <span class="pf-muted">- coming soon: a chat about everything in this project, built on the knowledge below.</span></div></div>
@@ -174,10 +176,10 @@ function renderDetail() {
       <div class="pf-sec-head"><h2>Knowledge</h2>
         <span class="pf-muted">Every Beautify in this project reads all of these files: names, terms, what was said before.</span>
         <div class="spacer"></div>
-        <button class="ghost-btn small" data-reveal="knowledge">${ICON.folder}Open folder</button>
-        <button class="ghost-btn small" id="newFileBtn">+ New file</button>
-        <a class="ghost-btn small" href="/prompts?folder=${encodeURIComponent(f.id)}" target="ushi-prompts" title="The prompts facts and summaries are made with, in this project">Prompts…</a>
-        <button class="primary-btn small" id="extractBtn" ${running ? 'disabled' : ''} title="Visit the transcripts not extracted yet (or changed since) and write a facts file for each">${ICON.spark}Extract facts${todo ? ` (${todo})` : ''}</button>
+        <button class="ghost-btn small" data-reveal="knowledge" data-tip="Shows the knowledge folder in the file manager.">${ICON.folder}Open folder</button>
+        <button class="ghost-btn small" id="newFileBtn" data-tip="Creates a file in the project knowledge. Every Beautify of the project reads it.">+ New file</button>
+        <a class="ghost-btn small" href="/prompts?folder=${encodeURIComponent(f.id)}" target="ushi-prompts" data-tip="Opens the Prompts page with the prompts of this project: Facts and Summary.">Prompts…</a>
+        <button class="primary-btn small" id="extractBtn" ${running ? 'disabled' : ''} data-tip="Goes through the transcripts not extracted yet, or changed since, and writes a facts file for each: who said what, when and in what context.">${ICON.spark}Extract facts${todo ? ` (${todo})` : ''}</button>
       </div>
       ${jobLine(job)}
       <div class="pf-files">${d.files.length ? d.files.map(fileRow).join('')
@@ -186,7 +188,7 @@ function renderDetail() {
 
     <div class="panel pf-card">
       <div class="pf-sec-head"><h2>Transcripts</h2><span class="pf-muted">${d.transcripts.length} in this project</span><div class="spacer"></div>
-        <button class="ghost-btn small" id="importBtn" title="Existing meeting transcripts (.vtt, .srt, Teams .docx / .txt): a transcript each, ready to beautify">Import transcripts…</button>
+        <button class="ghost-btn small" id="importBtn" data-tip="Existing meeting transcripts (.vtt, .srt, Teams .docx or .txt): a transcript each, ready to beautify.">Import transcripts…</button>
         <input type="file" id="importFile" accept=".vtt,.srt,.docx,.txt" multiple hidden></div>
       <div class="pf-trs">${d.transcripts.length ? d.transcripts.map(transcriptRow).join('')
         : '<div class="pf-empty">No transcripts yet. Create one in the main window (Transcript → New transcript…) or with Batch.</div>'}</div>
@@ -260,9 +262,9 @@ async function editFile(name) {
         : info.kind === 'notes' ? 'The project notes: corrections and who\'s who for every transcript of the project. New transcripts start with a copy.'
           : info.kind === 'facts' ? `Facts extracted from “${esc(info.transcript)}”. Once you change it, Extract facts leaves it alone (Re-extract replaces it).` : 'A file of the project knowledge.'}</p></div>
     <div class="modal-body">
-      ${name ? '' : '<div class="frow"><label for="kfName">File name</label><input class="field" id="kfName" placeholder="e.g. glossary.md" autocomplete="off"></div>'}
-      <textarea class="field pf-editor" id="kfText" spellcheck="true" data-no-i18n>${esc(text)}</textarea></div>
-    <div class="modal-foot"><button class="ghost-btn" data-close>Cancel</button><button class="primary-btn" id="kfSave">Save</button></div>`,
+      ${name ? '' : '<div class="frow"><label for="kfName">File name</label><input class="field" id="kfName" placeholder="e.g. glossary.md" autocomplete="off" data-tip="The name of the file. Without .md or .txt at the end, .md is added."></div>'}
+      <div data-tip="Markdown or plain text. Save puts it into the knowledge, where every Beautify of the project reads it."><textarea class="field pf-editor" id="kfText" spellcheck="true" data-no-i18n>${esc(text)}</textarea></div></div>
+    <div class="modal-foot"><button class="ghost-btn" data-close data-tip="Closes the dialog; nothing is changed.">Cancel</button><button class="primary-btn" id="kfSave" data-tip="Saves the file into the project knowledge.">Save</button></div>`,
   root => {
     (name ? $('#kfText', root) : $('#kfName', root)).focus();
     $('#kfSave', root).onclick = async () => {
@@ -283,7 +285,7 @@ function confirmDeleteFile(name) {
   const info = st.data.files.find(f => f.name === name) || {};
   openModal(`<div class="modal-head"><h2>Delete ${esc(name)}?</h2>
       <p>${info.kind === 'facts' ? `Its transcript “${esc(info.transcript)}” counts as not extracted again: the next Extract facts writes it anew.` : 'Beautify stops reading it. This can\'t be undone.'}</p></div>
-    <div class="modal-foot"><button class="ghost-btn" data-close>Cancel</button><button class="danger-btn" id="delGo">Delete</button></div>`,
+    <div class="modal-foot"><button class="ghost-btn" data-close data-tip="Closes the dialog; nothing is changed.">Cancel</button><button class="danger-btn" id="delGo" data-tip="Deletes the file. This cannot be undone.">Delete</button></div>`,
   root => {
     $('#delGo', root).focus();
     $('#delGo', root).onclick = async () => {
@@ -309,11 +311,11 @@ function importDialog(files) {
       <p>Into the project <b>${esc(f.name)}</b>: each file becomes a transcript with its speakers and times (the meeting date from the file name when it has one).</p></div>
     <div class="modal-body">
       <div class="pf-imp-list mono" data-no-i18n>${files.map(x => esc(x.name)).join('<br>')}</div>
-      <label class="switch pf-imp-opt"><input type="checkbox" id="impB" checked><span class="knob"></span>Beautify each one (final version)</label>
-      <label class="switch pf-imp-opt"><input type="checkbox" id="impF" checked><span class="knob"></span>Extract facts (into the project knowledge)</label>
-      <div class="pf-muted">Beautify and facts run one transcript at a time in the <a href="/batch" target="ushi-batch">Batch</a> queue.</div>
+      <label class="switch pf-imp-opt" data-tip="Queues a Beautify of each imported transcript in Batch."><input type="checkbox" id="impB" checked><span class="knob"></span>Beautify each one (final version)</label>
+      <label class="switch pf-imp-opt" data-tip="Queues Extract facts for each imported transcript in Batch."><input type="checkbox" id="impF" checked><span class="knob"></span>Extract facts (into the project knowledge)</label>
+      <div class="pf-muted">Beautify and facts run one transcript at a time in the <a href="/batch" target="ushi-batch" data-tip="Opens the Batch window, where Beautify and facts run.">Batch</a> queue.</div>
     </div>
-    <div class="modal-foot"><button class="ghost-btn" data-close>Cancel</button><button class="primary-btn" id="impGo">Import</button></div>`,
+    <div class="modal-foot"><button class="ghost-btn" data-close data-tip="Closes the dialog; nothing is changed.">Cancel</button><button class="primary-btn" id="impGo" data-tip="Creates a transcript from each file, with its speakers and times.">Import</button></div>`,
   root => {
     $('#impGo', root).onclick = async () => {
       const go = $('#impGo', root); go.disabled = true;
@@ -345,10 +347,10 @@ function newFolderDialog() {
   openModal(`
     <div class="modal-head"><h2>New project</h2><p>A project is a folder, anywhere you like (one per client, say). Its transcripts go to <code>&lt;folder&gt;/ushi/transcripts/</code>, what is known across them to <code>&lt;folder&gt;/ushi/knowledge/</code>. A folder that already has an <code>ushi/</code> folder is picked up with everything in it.</p></div>
     <div class="modal-body">
-      <div class="frow"><label for="nfName">Name</label><input class="field" id="nfName" placeholder="e.g. Acme" autocomplete="off"></div>
-      <div class="frow"><label for="nfPath">Folder</label><div class="pf-pathrow"><input class="field mono" id="nfPath" placeholder="/Users/me/Clients/Acme" autocomplete="off" data-no-i18n><button class="ghost-btn" id="nfPick">Choose…</button></div></div>
+      <div class="frow"><label for="nfName">Name</label><input class="field" id="nfName" placeholder="e.g. Acme" autocomplete="off" data-tip="The project's name in the list."></div>
+      <div class="frow"><label for="nfPath">Folder</label><div class="pf-pathrow" data-tip="The folder of the project. A folder that already has an ushi/ folder inside is picked up with everything in it."><input class="field mono" id="nfPath" placeholder="/Users/me/Clients/Acme" autocomplete="off" data-no-i18n><button class="ghost-btn" id="nfPick" data-tip="Opens a folder dialog.">Choose…</button></div></div>
     </div>
-    <div class="modal-foot"><button class="ghost-btn" data-close>Cancel</button><button class="primary-btn" id="nfCreate">Create project</button></div>`,
+    <div class="modal-foot"><button class="ghost-btn" data-close data-tip="Closes the dialog; nothing is changed.">Cancel</button><button class="primary-btn" id="nfCreate" data-tip="Creates the project and opens it.">Create project</button></div>`,
   root => {
     $('#nfName', root).focus();
     $('#nfPick', root).onclick = async () => {
@@ -378,7 +380,7 @@ $('#addBtn').onclick = newFolderDialog;
 function confirmRemove(f) {
   openModal(`<div class="modal-head"><h2>Remove “${esc(f.name)}” from the list?</h2>
       <p>ushi forgets this project. Nothing on disk is deleted: its ${f.count} transcript${f.count === 1 ? '' : 's'} and knowledge stay in <code>${esc(f.path)}</code>, and adding the folder again brings everything back.</p></div>
-    <div class="modal-foot"><button class="ghost-btn" data-close>Cancel</button><button class="danger-btn" id="rmGo">Remove from list</button></div>`,
+    <div class="modal-foot"><button class="ghost-btn" data-close data-tip="Closes the dialog; nothing is changed.">Cancel</button><button class="danger-btn" id="rmGo" data-tip="Forgets the project here. Nothing on disk is deleted.">Remove from list</button></div>`,
   root => {
     $('#rmGo', root).onclick = async () => {
       try {
@@ -410,14 +412,14 @@ function personRow(p, bank) {
   const manual = p.samples ? Math.round(100 * p.manual / p.samples) : 0;
   const other = bank === 'project' ? 'personal' : 'project';
   return `<div class="pv-row" data-person="${esc(p.id)}" data-bank="${bank}">
-    <span class="pv-name"><b data-no-i18n>${esc(p.name)}</b>${p.me ? '<span class="pf-badge notes">me</span>' : ''}
+    <span class="pv-name"><b data-no-i18n>${esc(p.name)}</b>${p.me ? '<span class="pf-badge notes" data-tip="This voice is you.">me</span>' : ''}
       ${p.aliases && p.aliases.length ? `<span class="pv-alias" data-no-i18n>${esc(p.aliases.join(', '))}</span>` : ''}</span>
-    <span class="pf-muted" title="Speech in the voice bank">${fmtMin(p.seconds)}</span>
+    <span class="pf-muted" data-tip="How much speech of this voice the bank has learned from.">${fmtMin(p.seconds)}</span>
     <span class="pf-muted">${p.sessions || 0} meeting${p.sessions === 1 ? '' : 's'}</span>
-    <span class="pf-muted" title="Samples you confirmed (the rest were learned automatically)">${manual}% confirmed</span>
+    <span class="pf-muted" data-tip="Samples not learned by voice alone: confirmed by hand, named by an external transcript or a Who said it note, or imported.&#10;The rest were learned automatically.">${manual}% confirmed</span>
     <span class="pv-act">
-      ${playBtn(p)}<button class="ghost-btn small" data-said title="What this voice said in the meetings">Said…</button>
-      <select class="field pv-sel" data-action><option value="">Actions…</option>
+      ${playBtn(p)}<button class="ghost-btn small" data-said data-tip="Shows what this voice said in the meetings it was heard in.">Said…</button>
+      <select class="field pv-sel" data-action data-tip="Rename, merge with another person, split in two (the smaller half becomes a new unnamed voice), mark as you, move to the other bank, or delete.&#10;Only what applies to this voice is offered."><option value="">Actions…</option>
         <option value="rename">Rename…</option><option value="merge">Merge into…</option>
         ${p.prototypes > 1 && p.samples >= 6 ? '<option value="split">Split in two</option>' : ''}
         ${p.me ? '' : '<option value="me">This is me</option>'}
@@ -426,17 +428,20 @@ function personRow(p, bank) {
   </div>`;
 }
 
-// ▶ only where the voice can be heard: a clip in the bank, or a meeting whose recording still exists
+// ▶ only where the voice can be heard: a clip in the bank, or a meeting whose recording still exists.
+// What the button says about its click: a clip to play, or the playing one to stop
+const VOICE_PLAY_TIP = 'Plays a clip of this voice.';
+const VOICE_STOP_TIP = 'Stops this clip.';
 function playBtn(p) {
-  return p.listen || p.clips ? `<button class="ghost-btn small" data-play title="Listen">${ICON_PLAY}</button>`
-    : `<button class="ghost-btn small" disabled title="No recording: its meetings were recorded without saving the audio. See what it said instead.">${ICON_PLAY}</button>`;
+  return p.listen || p.clips ? `<button class="ghost-btn small" data-play title="Listen" data-tip="${VOICE_PLAY_TIP}">${ICON_PLAY}</button>`
+    : `<button class="ghost-btn small" disabled data-tip="No recording to listen to: its meetings were recorded without saving the audio. See what it said instead.">${ICON_PLAY}</button>`;
 }
 
 // One clip at a time; its button turns into Stop while it plays
 let voiceAudio = null, voiceBtn = null;
 function stopVoice() {
   if (voiceAudio) { voiceAudio.onpause = voiceAudio.onended = voiceAudio.onerror = null; voiceAudio.pause(); }
-  if (voiceBtn) { voiceBtn.innerHTML = ICON_PLAY; voiceBtn.title = 'Listen'; voiceBtn.classList.remove('on'); }
+  if (voiceBtn) { voiceBtn.innerHTML = ICON_PLAY; voiceBtn.title = 'Listen'; voiceBtn.dataset.tip = VOICE_PLAY_TIP; voiceBtn.classList.remove('on'); }
   voiceAudio = voiceBtn = null;
 }
 function playVoice(row, btn) {
@@ -445,7 +450,7 @@ function playVoice(row, btn) {
   const url = `/api/voices/clip?${vq({ bank: row.dataset.bank, person: row.dataset.person })}`;
   const a = new Audio(url);
   voiceAudio = a; voiceBtn = btn;
-  btn.innerHTML = ICON_STOP; btn.title = 'Stop'; btn.classList.add('on');
+  btn.innerHTML = ICON_STOP; btn.title = 'Stop'; btn.dataset.tip = VOICE_STOP_TIP; btn.classList.add('on');
   a.onended = a.onpause = () => { if (voiceAudio === a) stopVoice(); };
   a.onerror = async () => {
     if (voiceAudio === a) stopVoice();
@@ -476,11 +481,11 @@ async function toggleSaid(row) {
 function anonRow(p, bank) {
   return `<div class="pv-row pv-anon" data-person="${esc(p.id)}" data-bank="${bank}">
     <span class="pv-name"><b class="pf-muted" data-no-i18n>${esc(p.name)}</b></span>
-    <span class="pf-muted">${fmtMin(p.seconds)}</span>
+    <span class="pf-muted" data-tip="How much speech of this voice the bank has learned from.">${fmtMin(p.seconds)}</span>
     <span class="pf-muted">${p.sessions || 0} meeting${p.sessions === 1 ? '' : 's'}</span><span></span>
-    <span class="pv-act">${playBtn(p)}<button class="ghost-btn small" data-said title="What this voice said in the meetings">Said…</button>
-      <button class="ghost-btn small" data-name>Name…</button>
-      <select class="field pv-sel" data-action><option value="">Actions…</option><option value="merge">Merge into…</option><option value="delete">Delete…</option></select></span>
+    <span class="pv-act">${playBtn(p)}<button class="ghost-btn small" data-said data-tip="Shows what this voice said in the meetings it was heard in.">Said…</button>
+      <button class="ghost-btn small" data-name data-tip="Gives this voice a name; every meeting gets it.">Name…</button>
+      <select class="field pv-sel" data-action data-tip="Merge with another person, or delete."><option value="">Actions…</option><option value="merge">Merge into…</option><option value="delete">Delete…</option></select></span>
   </div>`;
 }
 
@@ -490,9 +495,9 @@ function bankBlock(b, kind) {
   const sim = (b.similar || []).filter(x => x.similarity >= 0.6);
   return `<div class="pv-bank">
     <div class="pv-bank-head"><h3>${title}</h3><span class="pf-muted">${sub} · ${b.people.length} ${b.people.length === 1 ? 'person' : 'people'}</span><div class="spacer"></div>
-      <label class="pv-chk" title="Also put the short voice recordings into the file"><input type="checkbox" data-clips="${kind}" ${st.clips[kind] ? 'checked' : ''}> with audio clips</label>
-      <button class="ghost-btn small" data-export="${kind}" ${b.people.length ? '' : 'disabled'} title="A .ushivoices file to give a colleague or load in another project">Export</button>
-      <button class="ghost-btn small" data-import="${kind}" title="Load a .ushivoices file: merged with these voices, nothing is replaced">Import…</button></div>
+      <label class="pv-chk" data-tip="Also puts the short voice recordings into the exported file."><input type="checkbox" data-clips="${kind}" ${st.clips[kind] ? 'checked' : ''}> with audio clips</label>
+      <button class="ghost-btn small" data-export="${kind}" ${b.people.length ? '' : 'disabled'} data-tip="Saves a .ushivoices file, to give a colleague or to load in another project.&#10;Your own voice (marked “me”) is not included.">Export</button>
+      <button class="ghost-btn small" data-import="${kind}" data-tip="Loads a .ushivoices file: merged with these voices, nothing is replaced.">Import…</button></div>
     ${sim.length ? `<div class="pv-warn">Similar voices: ${sim.map(x => `<span data-no-i18n>${esc(x.a_name)} ↔ ${esc(x.b_name)}</span> (${x.similarity.toFixed(2)})`).join(', ')}. Mix-ups are possible; merge them if they are the same person.</div>` : ''}
     <div class="pv-list">${b.people.length ? b.people.map(p => personRow(p, kind)).join('')
       : `<div class="pf-empty">${kind === 'project' ? 'Nobody yet. Name the speakers of a recorded meeting (click a speaker in the transcript), upload its Teams transcript, or press <b>Learn from old meetings</b>.' : 'Nobody yet. Click your own voice in a transcript and choose <b>This is me</b>.'}</div>`}</div>
@@ -513,11 +518,11 @@ function renderVoices() {
     <div class="pf-sec-head"><h2>Voices</h2>
       <span class="pf-muted">Recordings with Speakers on are named by voice; every confirmed meeting teaches the bank.</span>
       <div class="spacer"></div>
-      <button class="ghost-btn small" id="vEval" title="Test the bank on its own meetings and tune how sure it must be">Check quality</button>
-      <button class="ghost-btn small" id="vIdentify" ${running ? 'disabled' : ''} title="Name the speakers of every recorded meeting of this project again, with the current voices (learns nothing)">Re-identify all meetings</button>
-      <button class="primary-btn small" id="vLearn" ${running ? 'disabled' : ''} title="Go through the recorded meetings: names from Teams transcripts and Who said it notes, known voices, unnamed voices that repeat">${ICON.spark}Learn from old meetings</button>
+      <button class="ghost-btn small" id="vEval" data-tip="Tests the voice bank on its own meetings: how many known voices it names in meetings left out.&#10;The thresholds it works out are only shown, not saved: the bank keeps its current ones.">Check quality</button>
+      <button class="ghost-btn small" id="vIdentify" ${running ? 'disabled' : ''} data-tip="Names the speakers of every recorded meeting of this project again, with the voices the bank has now. Learns nothing.">Re-identify all meetings</button>
+      <button class="primary-btn small" id="vLearn" ${running ? 'disabled' : ''} data-tip="Goes through the recorded meetings: names from external transcripts and Who said it notes, known voices, unnamed voices that repeat.">${ICON.spark}Learn from old meetings</button>
     </div>
-    <label class="pv-chk pv-trust" title="Off: names that Beautify works out from the content are offered on the speakers and teach the bank when you press Confirm all (or when the speech or a Who said it note says the same). On: they teach the bank right away."><input type="checkbox" id="vTrustBeautify" ${v.learn_beautify ? 'checked' : ''}> Learn from Beautify's speaker names without asking</label>
+    <label class="pv-chk pv-trust" data-tip="Off: names that Beautify works out from the content are offered on the speakers, and teach the bank when you press Confirm all — or when the speech or a Who said it note says the same. On: they teach the bank right away."><input type="checkbox" id="vTrustBeautify" ${v.learn_beautify ? 'checked' : ''}> Learn from Beautify's speaker names without asking</label>
     ${voicesJobLine(v.job)}
     ${ev ? `<div class="pf-job ok"><div class="pf-job-main"><b>Quality</b> · ${ev.trials ? `${Math.round(100 * (ev.top1 || 0))}% of ${ev.trials} known voices recognized in meetings left out` : 'no confirmed meetings to test on yet'}${ev.sure_recall != null ? ` · ${Math.round(100 * ev.sure_recall)}% named with confidence` : ''}
       ${ev.calibration ? `<div class="pf-err">Thresholds tuned: sure ≥ ${ev.calibration.sure.toFixed(2)}, maybe ≥ ${ev.calibration.maybe.toFixed(2)}</div>` : `<div class="pf-err">${esc(ev.note || '')}</div>`}</div></div>` : ''}
@@ -540,8 +545,8 @@ async function voicesPeople(bank, body) {
 }
 
 function promptName(title, value, onOk) {
-  openModal(`<div class="modal-head"><h2>${title}</h2><input class="field" id="pvName" value="${esc(value)}" autocomplete="off" style="width:100%"></div>
-    <div class="modal-foot"><button class="ghost-btn" data-close>Cancel</button><button class="primary-btn" id="pvOk">Save</button></div>`, root => {
+  openModal(`<div class="modal-head"><h2>${title}</h2><input class="field" id="pvName" value="${esc(value)}" autocomplete="off" style="width:100%" data-tip="Type the name, then press Enter or Save."></div>
+    <div class="modal-foot"><button class="ghost-btn" data-close data-tip="Closes the dialog; nothing is changed.">Cancel</button><button class="primary-btn" id="pvOk" data-tip="Saves the name.">Save</button></div>`, root => {
     const inp = $('#pvName', root); inp.focus(); inp.select();
     const ok = () => { const v = inp.value.replace(/\s+/g, ' ').trim(); if (v) { closeModal(); onOk(v); } };
     $('#pvOk', root).onclick = ok;
@@ -561,15 +566,15 @@ function personAction(row, action) {
   if (action === 'merge') {
     const others = b.people.filter(x => x.id !== pid);
     if (!others.length) return toast('Nobody else in this bank to merge with');
-    return openModal(`<div class="modal-head"><h2>Merge <span data-no-i18n>${esc(p.name)}</span> into…</h2><p>Its samples move to the chosen person; the name becomes an alias.</p>
-      <select class="field" id="pvInto" style="width:100%">${others.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select></div>
-      <div class="modal-foot"><button class="ghost-btn" data-close>Cancel</button><button class="primary-btn" id="pvOk">Merge</button></div>`, root => {
+    return openModal(`<div class="modal-head"><h2>Merge <span data-no-i18n>${esc(p.name)}</span> into…</h2><p>${p.kind === 'named' ? 'Its samples move to the chosen person; the name becomes an alias.' : 'Its samples move to the chosen person.'}</p>
+      <select class="field" id="pvInto" style="width:100%" data-tip="The person this voice is merged into.">${others.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select></div>
+      <div class="modal-foot"><button class="ghost-btn" data-close data-tip="Closes the dialog; nothing is changed.">Cancel</button><button class="primary-btn" id="pvOk" data-tip="${p.kind === 'named' ? 'Moves the samples to the chosen person; this name becomes an alias.' : 'Moves the samples to the chosen person.'}">Merge</button></div>`, root => {
       $('#pvOk', root).onclick = () => { closeModal(); voicesPeople(bank, { op: 'merge', person: pid, into: $('#pvInto', root).value }); };
     });
   }
   if (action === 'delete') {
     return openModal(`<div class="modal-head"><h2>Delete <span data-no-i18n>${esc(p.name)}</span>?</h2><p>The voice samples and clips are removed from the bank. Transcripts keep their text; their speaker names come back as “Speaker N” after re-identifying.</p></div>
-      <div class="modal-foot"><button class="ghost-btn" data-close>Cancel</button><button class="danger-btn" id="pvOk">Delete</button></div>`, root => {
+      <div class="modal-foot"><button class="ghost-btn" data-close data-tip="Closes the dialog; nothing is changed.">Cancel</button><button class="danger-btn" id="pvOk" data-tip="Removes the voice from the bank. Transcripts keep their text; after Re-identify all meetings their speakers become Speaker N again.">Delete</button></div>`, root => {
       $('#pvOk', root).onclick = () => { closeModal(); voicesPeople(bank, { op: 'delete', person: pid }); };
     });
   }
@@ -589,10 +594,10 @@ async function voicesImport(file) {
     <p>${plan.people.length} ${plan.people.length === 1 ? 'person' : 'people'} from <span data-no-i18n>${esc(m.exported_by || 'another bank')}</span>${m.exported_at ? `, exported ${esc(m.exported_at.slice(0, 10))}` : ''}. Nothing here is replaced: voices are added or merged.</p>
     <div class="pv-plan">${plan.people.map(e => `<div class="pv-plan-row" data-id="${esc(e.id)}">
       <span><b data-no-i18n>${esc(e.name)}</b> <span class="pf-muted">${e.samples} samples</span>${e.reason ? `<div class="pf-muted pv-reason">${esc(e.reason)}</div>` : ''}</span>
-      <select class="field"><option value="add" ${e.action === 'add' ? 'selected' : ''}>Add as a new person</option>
+      <select class="field" data-tip="Add as a new person, or as the same person already here: the voices are merged.&#10;Skip leaves this voice out."><option value="add" ${e.action === 'add' ? 'selected' : ''}>Add as a new person</option>
         ${people.map(p => `<option value="merge:${esc(p.id)}" ${e.action === 'merge' && e.target === p.id ? 'selected' : ''}>Same as ${esc(p.name)}</option>`).join('')}
         <option value="skip">Skip</option></select></div>`).join('')}</div></div>
-    <div class="modal-foot"><button class="ghost-btn" data-close>Cancel</button><button class="primary-btn" id="pvOk">Import</button></div>`, root => {
+    <div class="modal-foot"><button class="ghost-btn" data-close data-tip="Closes the dialog; nothing is changed.">Cancel</button><button class="primary-btn" id="pvOk" data-tip="Applies the choices made above.">Import</button></div>`, root => {
     $('#pvOk', root).onclick = async () => {
       const decisions = {};
       $$('.pv-plan-row', root).forEach(r => { decisions[r.dataset.id] = $('select', r).value; });
