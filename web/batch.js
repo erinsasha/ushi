@@ -1,9 +1,9 @@
-/* ushi - Batch page: the queue of videos (batch.py runs it inside server.py).
- * Add: paste links (one per line, or CSV rows url,project,auto_frames,beautify; YouTube, any site yt-dlp knows, .m3u8,
- * or a whole "Copy as cURL" command for a stream behind a login; local video / audio files: Choose files, read
- * in place, never copied) → set up each
- * video → tasks. Each task: download → transcribe → beautify; a stage that failed or was
- * interrupted is "on hold" with its reason and a Restart button. */
+/* ushi - Batch page: the queue of sources (batch.py runs it inside server.py).
+ * Add: paste links (one per line, or CSV rows url,project,auto_frames,beautify,facts; YouTube, any site yt-dlp knows, .m3u8,
+ * or a whole "Copy as cURL" command for a stream behind a login; local video / audio files, or meeting transcripts to
+ * import: .vtt, .srt, Teams .docx: Choose files, read in place, never copied) → set up each
+ * source → tasks. Each task: download → transcribe → beautify; a meeting transcript is imported, not transcribed;
+ * a stage that failed or was interrupted is "on hold" with its reason and a Restart button. */
 'use strict';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -47,13 +47,16 @@ const st = { tasks: [], open: new Set(), draft: null, text: '', rows: [], folder
 const NAME_RE = /^[A-Za-z0-9._ -]+$/;
 const host = u => { try { return new URL(u).host; } catch (_) { return ''; } };
 // YouTube has a thumbnail per id; a stream has none we could load (its CDN wants the site's Referer)
-const thumbHtml = (kind, id, cls = 'b-thumb', audio = false) => (kind === 'transcript'
-  ? `<div class="${cls} b-thumb-stream" title="Meeting transcript (imported, not transcribed)">≡</div>`
+// quiet: no tooltip of its own, inside a link that has one
+const thumbHtml = (kind, id, cls = 'b-thumb', audio = false, quiet = false) => (kind === 'transcript'
+  ? `<div class="${cls} b-thumb-stream" title="Meeting transcript (imported, not transcribed)" data-tip="A meeting transcript file (.vtt, .srt, Teams .docx): imported as it is, not transcribed.">≡</div>`
   : kind === 'file'
-  ? `<div class="${cls} b-thumb-stream" title="Local ${audio ? 'audio' : 'video'} file">${audio ? '♪' : '▶'}</div>`
+  ? `<div class="${cls} b-thumb-stream" title="Local ${audio ? 'audio' : 'video'} file" data-tip="${audio ? 'An audio file from this computer, read where it is.' : 'A video file from this computer, read where it is.'}">${audio ? '♪' : '▶'}</div>`
   : kind === 'stream'
-    ? `<div class="${cls} b-thumb-stream" title="Video stream">▶</div>`
-    : `<img class="${cls}" src="https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg" alt="" loading="lazy">`);
+    ? `<div class="${cls} b-thumb-stream" title="Video or stream" data-tip="A video from another site, or an HLS stream: downloaded with yt-dlp, then transcribed.">▶</div>`
+    : `<img class="${cls}" src="https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg" alt="" loading="lazy"${quiet ? '' : ' title="YouTube video" data-tip="The thumbnail of the video on YouTube."'}>`);
+// The errors of the unusable sources, links or files, eight at most: a tooltip cannot be scrolled
+const errList = bad => bad.slice(0, 8).map(r => r.error).concat(bad.length > 8 ? [`…and ${bad.length - 8} more`] : []).join('\n');
 const fmtSize = b => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(b / 1e6))} MB`);
 const srcLabel = r => (r.kind === 'transcript' ? (r.url || `${r.project} · ${r.sid || ''}`)
   : r.kind === 'file'
@@ -69,25 +72,25 @@ async function parseText(text) {
   return seq === parseSeq ? rows : null;        // null: a newer edit is being parsed
 }
 
-// ── Add panel: step 1 (links) / step 2 (set up each video) ─────────────────
+// ── Add panel: step 1 (links) / step 2 (set up each source) ─────────────────
 function renderAdd() {
   const el = $('#addPanel'), d = st.draft;
   if (!d) {
     el.innerHTML = `
-      <div class="b-step"><span class="b-num">1</span><h2>Add videos</h2></div>
-      <p class="b-help">One link per line: YouTube, another video site yt-dlp knows (VK Video, Vimeo, Rutube…), or a video stream (<span class="mono">.m3u8</span>). CSV rows work too: <span class="mono">url,project,auto_frames,beautify</span></p>
+      <div class="b-step"><span class="b-num">1</span><h2>Add sources</h2></div>
+      <p class="b-help">One link per line: YouTube, another video site yt-dlp knows (VK Video, Vimeo, Rutube…), or a video stream (<span class="mono">.m3u8</span>). CSV rows work too: <span class="mono">url,project,auto_frames,beautify,facts</span></p>
       <p class="b-help">Video or audio files on this computer: <b>Choose files…</b> (or paste their full paths, one per line). They are read where they are, nothing is copied: keep them there until the transcription is done.</p>
       <p class="b-help">Meeting transcripts (<span class="mono">.vtt</span>, <span class="mono">.srt</span>, Teams <span class="mono">.docx</span>) are imported instead of transcribed: a transcript each, then Beautify and facts.</p>
       <p class="b-help">A video behind a login: open it in the browser, DevTools → Network → filter <span class="mono">m3u8</span> → right-click the request → Copy → <b>Copy as cURL (bash)</b>, and paste the whole command here. Its headers (Referer, cookies) go along with the download. Prefer <span class="mono">playlist.m3u8</span> over <span class="mono">480p/video.m3u8</span>: it has every quality, the best one is taken.</p>
-      <textarea class="field b-urls" id="urls" rows="9" spellcheck="false" placeholder="https://www.youtube.com/watch?v=…&#10;https://…/playlist.m3u8&#10;curl 'https://…/playlist.m3u8' -H 'referer: …'">${esc(st.text)}</textarea>
-      <div class="b-foot"><button class="ghost-btn" id="pickBtn" title="Pick video / audio files on this computer: they are transcribed where they are, not copied">Choose files…</button>
+      <textarea class="field b-urls" id="urls" rows="9" spellcheck="false" data-tip="Paste links, file paths or cURL commands here, one per line. They are checked as you type; the ones that cannot be used are counted below the box, with the reason." placeholder="https://www.youtube.com/watch?v=…&#10;https://…/playlist.m3u8&#10;curl 'https://…/playlist.m3u8' -H 'referer: …'">${esc(st.text)}</textarea>
+      <div class="b-foot"><button class="ghost-btn" id="pickBtn" title="Choose files" data-tip="Pick video, audio or transcript files on this computer: they are read where they are, not copied.">Choose files…</button>
         <span class="b-help" id="urlCount"></span><div class="spacer"></div>
-        <button class="primary-btn" id="nextBtn">Next: set up</button></div>`;
+        <button class="primary-btn" id="nextBtn" data-tip="Opens the set-up of each source: its transcript's name, frames, Beautify and facts.&#10;Needs something to set up: the box is empty, or a link above cannot be used.">Next: set up</button></div>`;
     const ta = $('#urls');
     let timer = 0;
     const show = () => {
       const rows = st.rows, bad = rows.filter(r => r.error);
-      $('#urlCount').innerHTML = rows.length ? `${rows.length} video${rows.length > 1 ? 's' : ''}${bad.length ? ` · <span class="b-bad" title="${esc(bad.map(r => r.error).join('\n'))}">${bad.length} not usable: ${esc(bad[0].error)}</span>` : ''}` : '';
+      $('#urlCount').innerHTML = rows.length ? `${rows.length} source${rows.length > 1 ? 's' : ''}${bad.length ? ` · <span class="b-bad" title="${esc(errList(bad))}">${bad.length} not usable: ${esc(bad[0].error)}</span>` : ''}` : '';
       $('#nextBtn').disabled = !rows.length || bad.length > 0;
     };
     const count = (now = false) => {
@@ -121,31 +124,31 @@ function renderAdd() {
   const noFrames = r => r.audio_only || r.kind === 'transcript';
   const allOn = k => d.every(r => r[k] || (k === 'auto_frames' && noFrames(r)));
   el.innerHTML = `
-    <div class="b-step"><span class="b-num">2</span><h2>Set up ${d.length} video${d.length > 1 ? 's' : ''}</h2></div>
-    <div class="b-folder"><span class="opt-label">Project</span>
-      <select class="field" id="folderSel" title="The project folder the transcripts are created in">${folders.map(f => `<option value="${esc(f.id)}" ${f.id === st.folder ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select>
-      <span class="b-help mono" title="Where the transcripts go">${esc((folders.find(f => f.id === st.folder) || {}).transcripts || '')}</span></div>
-    <p class="b-help">Each video gets its own transcript. Name it now: the video id is only a placeholder.</p>
+    <div class="b-step"><span class="b-num">2</span><h2>Set up ${d.length} source${d.length > 1 ? 's' : ''}</h2></div>
+    <div class="b-folder"><label class="opt-label" for="folderSel">Project</label>
+      <select class="field" id="folderSel" data-tip="The project in which the transcripts are created.">${folders.map(f => `<option value="${esc(f.id)}" ${f.id === st.folder ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select>
+      <span class="b-help mono" data-tip="The folder the transcripts go to.">${esc((folders.find(f => f.id === st.folder) || {}).transcripts || '')}</span></div>
+    <p class="b-help">Each source gets its own transcript. Name it now: the name suggested is only a placeholder.</p>
     <div class="b-cfg-head">
       <span>Source / transcript</span>
-      <label class="switch" title="Auto frames for all"><input type="checkbox" id="allAf" ${allOn('auto_frames') ? 'checked' : ''}><span class="knob"></span>Frames</label>
-      <label class="switch" title="Beautify for all"><input type="checkbox" id="allBf" ${allOn('beautify') ? 'checked' : ''}><span class="knob"></span>Beautify</label>
-      <label class="switch" title="Extract facts for all: who said what, when and in what context"><input type="checkbox" id="allFx" ${allOn('facts') ? 'checked' : ''}><span class="knob"></span>Facts</label>
+      <label class="switch" data-tip="Turns Auto frames on or off for every source of the list that can have them."><input type="checkbox" id="allAf" ${allOn('auto_frames') ? 'checked' : ''}><span class="knob"></span>Frames</label>
+      <label class="switch" data-tip="Turns Beautify on or off for every source of the list."><input type="checkbox" id="allBf" ${allOn('beautify') ? 'checked' : ''}><span class="knob"></span>Beautify</label>
+      <label class="switch" data-tip="Turns Extract facts on or off for every source of the list: who said what, when and in what context."><input type="checkbox" id="allFx" ${allOn('facts') ? 'checked' : ''}><span class="knob"></span>Facts</label>
     </div>
     <div class="b-cfg">${d.map((r, i) => `
       <div class="b-cfg-row" data-i="${i}">
         ${thumbHtml(r.kind, r.video_id, 'b-thumb', r.audio_only)}
         <div class="b-cfg-main">
-          <input class="field b-proj" value="${esc(r.project)}" placeholder="Transcript name" title="Transcript (folder) for this video: letters, digits, spaces, . _ -">
+          <input class="field b-proj" value="${esc(r.project)}" placeholder="Transcript name" data-tip="The transcript's name for this source, and the name of its folder. Letters, digits, spaces and . _ - work.">
           <div class="b-cfg-url mono" title="${esc(r.url)}">${esc(srcLabel(r))}${existsNote(r.project)}</div>
         </div>
-        <label class="switch" title="${r.kind === 'transcript' ? 'A transcript has no frames' : r.audio_only ? 'An audio file has no frames' : 'Auto frames: keep the frames of the video that show something new'}"><input type="checkbox" data-k="auto_frames" ${r.auto_frames ? 'checked' : ''} ${noFrames(r) ? 'disabled' : ''}><span class="knob"></span></label>
-        <label class="switch" title="Beautify: build the annotated document when the transcript is ready"><input type="checkbox" data-k="beautify" ${r.beautify ? 'checked' : ''}><span class="knob"></span></label>
-        <label class="switch" title="Extract facts after Beautify: who said what, when and in what context (Facts tab, project knowledge)"><input type="checkbox" data-k="facts" ${r.facts ? 'checked' : ''}><span class="knob"></span></label>
-        <button class="icon-btn b-x" title="Leave this one out">✕</button>
+        <label class="switch" title="Auto frames" data-tip="${r.kind === 'transcript' ? 'An imported transcript has no frames to keep.' : r.audio_only ? 'An audio file has no frames to keep.' : 'Keeps the frames of the video that show something new.'}"><input type="checkbox" data-k="auto_frames" ${r.auto_frames ? 'checked' : ''} ${noFrames(r) ? 'disabled' : ''}><span class="knob"></span></label>
+        <label class="switch" data-tip="Runs Beautify for this source: the final version is built when the transcript is ready, with every speaker identified; a copy also goes to docs/."><input type="checkbox" data-k="beautify" ${r.beautify ? 'checked' : ''}><span class="knob"></span></label>
+        <label class="switch" data-tip="Runs Extract facts when the transcript is ready: who said what, when and in what context (Facts tab, project knowledge)."><input type="checkbox" data-k="facts" ${r.facts ? 'checked' : ''}><span class="knob"></span></label>
+        <button class="icon-btn b-x" data-tip="Leaves this source out of the batch.">✕</button>
       </div>`).join('')}</div>
-    <div class="b-foot"><button class="ghost-btn" id="backBtn">Back</button><div class="spacer"></div>
-      <button class="primary-btn" id="addBtn">Add ${d.length} task${d.length > 1 ? 's' : ''}</button></div>`;
+    <div class="b-foot"><button class="ghost-btn" id="backBtn" data-tip="Back to the links; they are kept as typed.">Back</button><div class="spacer"></div>
+      <button class="primary-btn" id="addBtn" data-tip="Puts the tasks in the queue: each is downloaded or read where it is, transcribed or imported and, if chosen, gets Beautify and facts.">Add ${d.length} task${d.length > 1 ? 's' : ''}</button></div>`;
   el.querySelectorAll('.b-cfg-row').forEach(row => {
     const r = d[+row.dataset.i];
     const inp = $('.b-proj', row);
@@ -188,6 +191,19 @@ Promise.all([api('GET', '/api/folders'), api('GET', '/api/settings')]).then(([fs
 }).catch(() => {});
 
 // ── Queue ──────────────────────────────────────────────────────────────────
+// What each stage of a task does, and what its state means (their tooltips)
+const STAGE_TIP = {
+  download: 'The video is downloaded with yt-dlp.',
+  recognize: 'The speech is turned into text, on this computer.',
+  beautify: 'The AI builds the final version from the transcript, with every speaker identified; a copy also goes to docs/.',
+  facts: 'The facts are extracted into the project knowledge.',
+};
+// A stage the task does not run (Beautify or facts not chosen for it) shows a dash: it must not
+// promise what the stage does when it runs
+const SKIPPED_TIP = {
+  beautify: 'Off for this task: Beautify was not chosen, no document is built.',
+  facts: 'Off for this task: Extract facts was not chosen, nothing goes into the knowledge.',
+};
 const STAGES = ['download', 'recognize', 'beautify', 'facts'];
 const STAGE_LABEL = { download: 'Download', recognize: 'Transcribe', beautify: 'Beautify', facts: 'Facts' };
 // A meeting transcript file is imported, not transcribed
@@ -196,6 +212,34 @@ const STATE_LABEL = {
   queued: 'Queued', download: 'Downloading', recognize: 'Transcribing', beautify: 'Beautifying',
   'waiting-recognize': 'Waiting to transcribe', 'waiting-beautify': 'Waiting to beautify', facts: 'Extracting facts',
   'waiting-facts': 'Waiting for facts', hold: 'On hold', done: 'Done',
+};
+// What a task's state means (the badge's tooltip)
+const STATE_TIP = {
+  queued: 'Waiting for a free download slot.',
+  download: 'The video is being downloaded.',
+  recognize: 'The speech is being turned into text.',
+  beautify: 'The AI is building the Beautified document.',
+  'waiting-recognize': 'Its file is ready. Transcription runs one task at a time: it waits for its turn.',
+  'waiting-beautify': 'Transcribed. Beautify runs one at a time: it waits for its turn.',
+  facts: 'The facts are being extracted.',
+  'waiting-facts': 'Waiting for its turn: facts are extracted one at a time.',
+  hold: 'A stage failed or was interrupted. Its reason and a Restart button are on the card.',
+  done: 'Everything chosen for it is finished.',
+};
+// The same for a task that imports a transcript file: nothing is transcribed
+const IMPORT_TIP = {
+  recognize: 'The transcript file is imported as it is.',
+  'waiting-recognize': 'Its transcript file is ready. Imports run one at a time: it waits for its turn.',
+  'waiting-beautify': 'Imported. Beautify runs one at a time: it waits for its turn.',
+};
+// What the chips above the queue say
+const SUM_TIP = {
+  download: 'The videos are being downloaded.',
+  recognize: 'Speech is being turned into text, or a transcript file is being imported.',
+  beautify: 'The AI is building the Beautified documents.',
+  waiting: 'Waiting for their turn: downloads wait for a free slot; transcription, Beautify and facts run one task at a time.',
+  hold: 'A stage failed or was interrupted. Its reason and a Restart button are on the card.',
+  done: 'Everything chosen for them is finished.',
 };
 const ICONS = {
   done: '<svg viewBox="0 0 20 20" class="ico"><path d="M5 10.5l3 3 7-7"/></svg>',
@@ -206,13 +250,13 @@ const ICONS = {
 function stagePill(t, name) {
   const s = t.stages[name];
   if (name === 'download' && t.kind === 'file')
-    return `<div class="b-stage done" title="${esc(t.url)}: read where it is, not copied">${ICONS.done}<span>Local file</span></div>`;
+    return `<div class="b-stage done" title="${esc(t.url)}" data-tip="Read where it is, nothing is copied. Keep it there until the transcription is done.">${ICONS.done}<span>Local file</span></div>`;
   if (name === 'download' && t.kind === 'transcript')
-    return `<div class="b-stage done" title="${esc(t.url || 'Imported on the Projects page')}">${ICONS.done}<span>Transcript</span></div>`;
+    return `<div class="b-stage done" title="${esc(t.url || 'Imported on the Projects page')}" data-tip="Imported as is: not transcribed. Beautify and facts, if chosen, run on it.">${ICONS.done}<span>Transcript</span></div>`;
   const pct = s.status === 'running' && s.progress != null ? ` ${Math.round(s.progress)}%` : '';
   const icon = s.status === 'running' ? '<span class="spinner tiny"></span>' : (ICONS[s.status] || '<span class="b-dot"></span>');
   const waiting = s.status === 'pending' && t.state === `waiting-${name}`;
-  return `<div class="b-stage ${s.status}${waiting ? ' waiting' : ''}" title="${esc(stageLabel(t, name))}: ${esc(waiting ? 'waiting for its turn' : s.status)}">
+  return `<div class="b-stage ${s.status}${waiting ? ' waiting' : ''}" data-tip="${s.status === 'skipped' ? (SKIPPED_TIP[name] || 'Not run for this task.') : t.kind === 'transcript' && name === 'recognize' ? 'The transcript file is imported as it is; nothing is recognized.' : STAGE_TIP[name]}" title="${esc(stageLabel(t, name))}">
     ${icon}<span>${stageLabel(t, name)}${pct}</span>
     ${s.status === 'running' && s.progress != null ? `<i style="width:${Math.max(0, Math.min(100, s.progress))}%"></i>` : ''}</div>`;
 }
@@ -224,8 +268,8 @@ function activity(t) {
     const txt = [s.note, s.line].filter(Boolean).join(' · ');
     return `<div class="b-act mono">${esc(txt || 'Starting…')}</div>`;
   }
-  if (t.state === 'waiting-recognize') return '<div class="b-act">Downloaded · waiting for the recognizer (one video at a time)</div>';
-  if (t.state === 'waiting-beautify') return '<div class="b-act">Transcribed · waiting for Beautify (one at a time)</div>';
+  if (t.state === 'waiting-recognize') return t.kind === 'transcript' ? '<div class="b-act">Ready · waiting to be imported (one at a time)</div>' : t.kind === 'file' ? '<div class="b-act">Ready · waiting for the recognizer (one task at a time)</div>' : '<div class="b-act">Downloaded · waiting for the recognizer (one task at a time)</div>';
+  if (t.state === 'waiting-beautify') return t.kind === 'transcript' ? '<div class="b-act">Imported · waiting for Beautify (one at a time)</div>' : '<div class="b-act">Transcribed · waiting for Beautify (one at a time)</div>';
   if (t.state === 'waiting-facts') return '<div class="b-act">Waiting for Extract facts (one at a time)</div>';
   if (t.state === 'queued') return '<div class="b-act">Waiting for a download slot</div>';
   if (t.state === 'done') {
@@ -240,7 +284,7 @@ function holdBox(t) {
     const s = t.stages[n];
     const cont = n === 'recognize' && s.position ? ` (continues from ${fmtHms(s.position)})` : '';
     return `<div class="b-hold"><div class="b-hold-head">${ICONS.hold}<b>${stageLabel(t, n)} is on hold</b><div class="spacer"></div>
-      <button class="ghost-btn small" data-restart="${n}" title="Take it off hold and run the ${stageLabel(t, n).toLowerCase()} stage again${esc(cont)}">Restart ${stageLabel(t, n).toLowerCase()}${esc(cont)}</button></div>
+      <button class="ghost-btn small" data-restart="${n}" title="Restart this stage" data-tip="${n === 'recognize' && t.kind !== 'transcript' ? 'Takes the stage off hold and runs it again. A transcription continues where it stopped.' : 'Takes the stage off hold and runs it again.'}">Restart ${stageLabel(t, n).toLowerCase()}${esc(cont)}</button></div>
       <pre class="b-err">${esc(s.error || 'Stopped')}</pre></div>`;
   }).join('');
 }
@@ -256,18 +300,18 @@ function taskCard(t) {
   const sid = t.stages.recognize.sid;
   return `<article class="b-task ${t.state}" data-id="${t.id}">
     ${t.kind === 'stream' || t.kind === 'file' || t.kind === 'transcript' ? `<div class="b-thumb-link">${thumbHtml(t.kind, '', 'b-thumb', t.audio_only)}</div>`
-    : `<a class="b-thumb-link" href="${esc(t.url)}" target="_blank" rel="noopener" title="Open on YouTube">${thumbHtml('youtube', t.video_id)}</a>`}
+    : `<a class="b-thumb-link" href="${esc(t.url)}" target="_blank" rel="noopener" data-tip="Opens the video on YouTube, in a new tab.">${thumbHtml('youtube', t.video_id, 'b-thumb', false, true)}</a>`}
     <div class="b-body">
       <div class="b-row1">
         <div class="b-name" title="${esc(t.title || t.url)}">${esc(t.title || (t.kind === 'stream' ? t.project : t.url))}</div>
-        <span class="b-badge ${t.state.startsWith('waiting') ? 'waiting' : t.state}">${esc(STATE_LABEL[t.state] || t.state)}</span>
-        <button class="icon-btn b-del" title="Remove from the queue (a running stage is stopped; the project and its files stay)">✕</button>
+        <span class="b-badge ${t.state.startsWith('waiting') ? 'waiting' : t.state}" data-tip="${t.kind === 'transcript' ? IMPORT_TIP[t.state] || STATE_TIP[t.state] : STATE_TIP[t.state] || ''}">${t.kind === 'transcript' && t.state === 'recognize' ? 'Importing' : t.kind === 'transcript' && t.state === 'waiting-recognize' ? 'Waiting to import' : esc(STATE_LABEL[t.state] || t.state)}</span>
+        <button class="icon-btn b-del" title="Remove" data-tip="Removes the task from the queue. A running stage is stopped; the transcript and its files stay.">✕</button>
       </div>
-      <div class="b-meta"><a href="/?project=${encodeURIComponent(t.project)}${sid ? `&session=${encodeURIComponent(sid)}` : ''}" target="ushi-main" title="Open the project in the main window"><b>${esc(t.project)}</b></a> · ${esc(opts)} · <span class="mono" title="${esc(t.url)}">${esc(srcLabel(t))}</span></div>
+      <div class="b-meta"><a href="/?project=${encodeURIComponent(t.project)}${sid ? `&session=${encodeURIComponent(sid)}` : ''}" target="ushi-main" data-tip="Opens this transcript in the main window."><b>${esc(t.project)}</b></a> · ${esc(opts)} · <span class="mono" title="${esc(t.url)}">${esc(srcLabel(t))}</span></div>
       <div class="b-stages">${STAGES.map(n => stagePill(t, n)).join('<span class="b-link"></span>')}</div>
       ${activity(t)}
       ${holdBox(t)}
-      ${log.length ? `<button class="link-btn b-logbtn">${open ? 'Hide' : 'Show'} yt-dlp output</button>${open ? `<pre class="b-log mono">${esc(log.join('\n'))}</pre>` : ''}` : ''}
+      ${log.length ? `<button class="link-btn b-logbtn" data-tip="Shows the download log: what yt-dlp did, in detail. Press again to hide it.">${open ? 'Hide' : 'Show'} yt-dlp output</button>${open ? `<pre class="b-log mono">${esc(log.join('\n'))}</pre>` : ''}` : ''}
     </div>
   </article>`;
 }
@@ -275,7 +319,7 @@ function taskCard(t) {
 function renderList() {
   const list = $('#list'), tasks = st.tasks;
   if (!tasks.length) {
-    list.innerHTML = `<div class="empty"><h3>The queue is empty</h3><p>Add YouTube, other video sites, .m3u8 links or local files on the left. Each video is downloaded, transcribed and (optionally) beautified in its own project.</p></div>`;
+    list.innerHTML = `<div class="empty"><h3>The queue is empty</h3><p>Add YouTube, other video sites, .m3u8 links, local files or meeting transcripts on the left. Each is downloaded or read where it is, transcribed or imported and (optionally) beautified in its own transcript.</p></div>`;
   } else {
     // keep an open log scrolled to its end
     list.innerHTML = tasks.map(taskCard).join('');
@@ -284,7 +328,7 @@ function renderList() {
   const n = s => tasks.filter(t => (s === 'waiting' ? t.state.startsWith('waiting') || t.state === 'queued' : t.state === s)).length;
   const parts = [['download', 'downloading'], ['recognize', 'transcribing'], ['beautify', 'beautifying'], ['waiting', 'waiting'], ['hold', 'on hold'], ['done', 'done']]
     .map(([k, l]) => [n(k), l, k]).filter(([c]) => c);
-  $('#summary').innerHTML = parts.map(([c, l, k]) => `<span class="b-sum ${k}">${c} ${l}</span>`).join('');
+  $('#summary').innerHTML = parts.map(([c, l, k]) => `<span class="b-sum ${k}" data-tip="${SUM_TIP[k]}">${c} ${l}</span>`).join('');
   $('#clearDone').classList.toggle('hidden', !n('done'));
   document.title = `ushi · Batch${tasks.some(t => !['done', 'hold'].includes(t.state)) ? ' · running' : ''}`;
 }

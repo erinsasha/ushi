@@ -82,11 +82,13 @@ async function api(method, url, body) {
 }
 const sessUrl = (p = st.project, s = st.sid) => `/api/projects/${encodeURIComponent(p)}/sessions/${encodeURIComponent(s)}`;
 
+// What the button of a message does (its tooltip), by the button's label
+const TOAST_ACT_TIP = { Undo: 'Brings back what was hidden or deleted.', 'Set up': 'Opens the choice of the AI.' };
 function toast(text, level = 'info', ms = 4200, action = null) {
   const el = document.createElement('div');
   el.className = `toast ${level}`;
   el.innerHTML = (level === 'ok' ? '<svg viewBox="0 0 20 20" class="ico"><path d="M5 10.5l3 3 7-7"/></svg>' : '') + `<span>${esc(text)}</span>`
-    + (action ? `<button class="toast-act">${esc(action.label)}</button>` : '');
+    + (action ? `<button class="toast-act" data-tip="${TOAST_ACT_TIP[action.label] || ''}">${esc(action.label)}</button>` : '');
   if (action) el.querySelector('.toast-act').onclick = () => { el.remove(); action.fn(); };
   if (level === 'error') {     // a click closes it (long-lived ones would otherwise sit there)
     el.title = 'Click to close';
@@ -158,7 +160,7 @@ function md(text) {
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
-    .replace(/\[?(\d{2}:\d{2}:\d{2})\]?/g, '<span class="ts-link" data-ts="$1">$1</span>');
+    .replace(/\[?(\d{2}:\d{2}:\d{2})\]?/g, '<span class="ts-link" data-ts="$1" data-tip="Click to find this moment in the transcript.">$1</span>');
   const lines = s.split('\n');
   let html = '', list = null;
   const close = () => { if (list) { html += `</${list}>`; list = null; } };
@@ -252,15 +254,15 @@ async function loadProjects() {
 
 function renderFolderMenu() {
   const m = $('#folderMenu');
-  m.innerHTML = `<a class="mi" href="/projects${st.folder ? `?folder=${encodeURIComponent(st.folder)}` : ''}"><span class="tick">${ICON.edit}</span><span class="mi-main"><div class="mi-title">Manage projects…</div></span><span class="mi-right">knowledge, facts</span></a><div class="sep"></div>`
+  m.innerHTML = `<a class="mi" href="/projects${st.folder ? `?folder=${encodeURIComponent(st.folder)}` : ''}" data-tip="The Projects page: rename projects, edit what is known across their transcripts (notes, facts, files), their voices and prompts."><span class="tick">${ICON.edit}</span><span class="mi-main"><div class="mi-title">Manage projects…</div></span><span class="mi-right">knowledge, facts</span></a><div class="sep"></div>`
     + '<div class="group">Projects</div>' + st.folders.map(f => {
       const n = st.allProjects.filter(p => p.folder === f.id).length;
-      return `<button class="mi ${f.id === st.folder ? 'on' : ''}" data-f="${esc(f.id)}">
+      return `<button class="mi ${f.id === st.folder ? 'on' : ''}" data-f="${esc(f.id)}" data-tip="Switch to this project: its transcripts, notes and voices are the ones used from now on.">
       <span class="tick">${f.id === st.folder ? '✓' : ''}</span>
       <span class="mi-main"><div class="mi-title">${esc(f.name)}</div><div class="mi-path" data-no-i18n title="${esc(f.path)}">${esc(f.path)}</div></span>
       <span class="mi-right">${n} transcript${n === 1 ? '' : 's'}</span>
     </button>`;
-    }).join('') + `<div class="sep"></div><a class="mi" href="/projects?new=1"><span class="tick">+</span><span class="mi-main"><div class="mi-title">New project…</div></span></a>`;
+    }).join('') + `<div class="sep"></div><a class="mi" href="/projects?new=1" data-tip="Creates a project: a folder for one client, with the transcripts and the knowledge that belong to it."><span class="tick">+</span><span class="mi-main"><div class="mi-title">New project…</div></span></a>`;
   const f = folderById(st.folder);
   $('#folderName').textContent = f ? f.name : '-';
   $('#manageBtn').href = `/manage${st.folder ? `?folder=${encodeURIComponent(st.folder)}` : ''}`;
@@ -341,13 +343,13 @@ async function reloadSession() {
 
 function renderProjectMenu() {
   const m = $('#projectMenu');
-  m.innerHTML = `<a class="mi" href="/manage${st.folder ? `?folder=${encodeURIComponent(st.folder)}` : ''}"><span class="tick">${ICON.edit}</span><span class="mi-main"><div class="mi-title">Manage…</div></span><span class="mi-right">rename, delete</span></a><div class="sep"></div>`
+  m.innerHTML = `<a class="mi" href="/manage${st.folder ? `?folder=${encodeURIComponent(st.folder)}` : ''}" data-tip="The Transcripts page: rename a transcript, delete it, open its folder."><span class="tick">${ICON.edit}</span><span class="mi-main"><div class="mi-title">Manage…</div></span><span class="mi-right">rename, delete</span></a><div class="sep"></div>`
     + '<div class="group">Transcripts</div>' + (st.projects.length ? '' : '<div class="mi"><span class="mi-main"><div class="mi-sub">No transcripts in this project yet</div></span></div>') + st.projects.map(p => `
-    <button class="mi ${p.name === st.project ? 'on' : ''}" data-p="${esc(p.name)}">
+    <button class="mi ${p.name === st.project ? 'on' : ''}" data-p="${esc(p.name)}" data-tip="Opens this transcript: its sessions, documents and notes.">
       <span class="tick">${p.name === st.project ? '✓' : ''}</span>
       <span class="mi-main"><div class="mi-title">${esc(p.name)}</div></span>
       <span class="mi-right">${p.sessions} session${p.sessions === 1 ? '' : 's'}</span>
-    </button>`).join('') + '<div class="sep"></div><button class="mi" data-new="1"><span class="tick">+</span><span class="mi-main"><div class="mi-title">New transcript…</div></span></button>';
+    </button>`).join('') + '<div class="sep"></div><button class="mi" data-new="1" data-tip="A transcript for another topic or meeting, in this project. It starts with a copy of the project\'s notes."><span class="tick">+</span><span class="mi-main"><div class="mi-title">New transcript…</div></span></button>';
   $('#projectName').textContent = st.project || 'Choose…';
 }
 $('#projectMenu').addEventListener('click', e => {
@@ -373,8 +375,8 @@ function newProjectDialog() {
   const f = folderById(st.folder) || { name: 'Default', transcripts: 'projects' };
   openModal(`
     <div class="modal-head"><h2>New transcript</h2><p>In the project <b>${esc(f.name)}</b>. Each transcript keeps its own sessions, screenshots and documents in <code>${esc(f.transcripts || '')}/&lt;name&gt;/</code>, and starts with the project's notes.</p></div>
-    <div class="modal-body"><div class="frow"><label for="npName">Name</label><input class="field" id="npName" placeholder="e.g. acme-discovery" autofocus></div></div>
-    <div class="modal-foot"><button class="ghost-btn" data-close>Cancel</button><button class="primary-btn" id="npCreate">Create transcript</button></div>`,
+    <div class="modal-body"><div class="frow"><label for="npName">Name</label><input class="field" id="npName" placeholder="e.g. acme-discovery" autofocus data-tip="The transcript's name, and the name of its folder. Letters, digits and dashes work best; spaces become dashes."></div></div>
+    <div class="modal-foot"><button class="ghost-btn" data-close data-tip="Closes the dialog; nothing is created.">Cancel</button><button class="primary-btn" id="npCreate" data-tip="Creates the transcript in this project and opens it, ready for a first recording.">Create transcript</button></div>`,
   root => {
     const inp = $('#npName', root); inp.focus();
     const go = async () => {
@@ -401,10 +403,11 @@ function renderSessionMenu() {
     $('#sessionName').textContent = recActive() ? 'Starting…' : 'No sessions';
     return;
   }
-  m.innerHTML = '<button class="mi" data-new-session="1"><span class="tick">+</span><span class="mi-main"><div class="mi-title">New session</div><div class="mi-sub">Next recording starts a fresh transcript</div></span></button><div class="sep"></div><div class="group">Sessions</div>' + st.sessions.map(s => {
+  m.innerHTML = '<button class="mi" data-new-session="1" data-tip="The next recording starts a new, empty session of this transcript instead of joining the selected one."><span class="tick">+</span><span class="mi-main"><div class="mi-title">New session</div><div class="mi-sub">Next recording starts a new session</div></span></button><div class="sep"></div><div class="group">Sessions</div>' + st.sessions.map(s => {
     const live = recActive() && st.recorder.project === st.project && st.recorder.sid === s.sid;
-    const badge = s.final ? '<span class="mini-badge final">FINAL</span>' : s.versions ? `<span class="mini-badge">v${s.versions}</span>` : '';
-    return `<button class="mi ${s.sid === st.sid ? 'on' : ''}" data-sid="${esc(s.sid)}">
+    const badge = s.final ? '<span class="mini-badge final" data-tip="The final version of the document is built, with every speaker identified.">FINAL</span>'
+      : s.versions ? '<span class="mini-badge" data-tip="Beautified versions exist; the number is how many finished.">v' + s.versions + '</span>' : '';
+    return `<button class="mi ${s.sid === st.sid ? 'on' : ''}" data-sid="${esc(s.sid)}" data-tip="Opens this session: its transcript, screenshots, documents and chat.">
       ${live ? '<span class="live-dot"></span>' : `<span class="tick">${s.sid === st.sid ? '✓' : ''}</span>`}
       <span class="mi-main"><div class="mi-title">${esc(sidLabel(s.sid))} ${badge}</div>
         <div class="mi-sub">${live ? 'Recording now' : `${esc(s.start)}–${esc(s.end)} · ${s.lines} lines${s.diarized ? ' · speakers' : ''}`}</div></span>
@@ -425,6 +428,33 @@ function renderControl() {
   renderControlStrip();
   renderMedia();
 }
+// What the Start button does, by source (shown as its tooltip).
+const START_TIP = {
+  file: 'Reads the file from the range set below, faster than real time. The text appears as if it were a recording.',
+  video: 'Reads the video in the background, faster than real time. Frames come straight from the video.',
+  'video-rt': 'Plays the video from the start mark, in real time, and transcribes it as it plays. Snap saves the frame on screen.',
+  mic: 'Starts now: the speech appears in the transcript as it is recognized, and goes into the selected session, or into a new one.',
+};
+const START_TIP_OF = kind => START_TIP[kind] || START_TIP.mic;
+
+// Snap, in the control strip and in the Screenshots panel: what it saves depends on the source
+const SNAP_TITLE = { mic: 'Take a screenshot of the capture area', 'video-rt': 'Save the video frame on screen (full resolution)' };
+const SNAP_TIP = {
+  mic: 'Puts a picture of what is on screen now into the transcript, at this moment. Same as `⌃⇧S`.',
+  'video-rt': 'Saves the frame of the video on screen now into the transcript, at this moment. Same as `⌃⇧S`.',
+};
+// The Pause button, by what is recorded (a file, or sound) and by whether auto frames are on for
+// the run (an audio file has none): they wait while it is paused, and go on after it.
+const PAUSE_TIP = {
+  file: ['A pause, not a stop: the session stays open. Nothing is read until you resume.', 'A pause, not a stop: the session stays open. Nothing is read until you resume; auto frames wait too.'],
+  live: ['A pause, not a stop: the session stays open, and a Snap still goes into the transcript. Nothing is heard or read until you resume.', 'A pause, not a stop: the session stays open, and a Snap still goes into the transcript. Nothing is heard or read until you resume; auto frames wait too.'],
+};
+const RESUME_TIP = {
+  file: ['Continues reading the file from where it paused.', 'Continues reading the file from where it paused; auto frames go on.'],
+  live: ['The sound is heard again. What was said while it was muted did not reach the transcript.', 'The sound is heard again, and auto frames go on. What was said while it was muted did not reach the transcript.'],
+  // A video played in real time (the "video-rt" source) is not read: it plays on
+  'video-rt': ['The video plays on from where it paused.', 'The video plays on from where it paused; auto frames go on.'],
+};
 function renderControlStrip() {
   const r = st.recorder, el = $('#control');
   const s = st.settings;
@@ -432,31 +462,31 @@ function renderControlStrip() {
   const idle = !r.active && (r.state === 'idle' || !r.state);
 
   if (idle && !st.starting) {
-    // Start appends to the selected session; "New session" starts a fresh transcript.
+    // Start appends to the selected session; "New session" starts an empty one instead.
     const kind = s.source || 'mic', isFile = isFileKind(kind), isVideo = kind !== 'file' && isFile;
     const cont = st.sid && st.session && !st.session.live && !isFile;
     loadSourceLists();
     el.innerHTML = `
       <div class="rec-main">
-        <button class="rec-btn" id="recBtn" ${st.project ? '' : 'disabled'}><span class="dot"></span>${{ file: 'Transcribe file', video: 'Transcribe video', 'video-rt': 'Play & transcribe' }[kind] || 'Start recording'}</button>
+        <button class="rec-btn" id="recBtn" ${st.project ? '' : 'disabled'} data-tip="${st.project ? '' : 'Needs a transcript: create one in the Transcript menu first.&#10;'}${START_TIP_OF(kind)}"><span class="dot"></span>${{ file: 'Transcribe file', video: 'Transcribe video', 'video-rt': 'Play & transcribe' }[kind] || 'Start recording'}</button>
         <div class="rec-hint">${isFile ? `New session · ${media.start || media.end != null ? `range ${fmtPos(media.start)} – ${media.end != null ? fmtPos(media.end) : 'end'}` : 'times are positions in the file'}` : cont
-          ? `Appends to <b>${esc(sidLabel(st.sid))}</b> · <button class="link-btn" id="newSessBtn">new session instead</button>`
-          : 'Starts a new session'}${kind === 'app+mic' ? ' · use headphones' : ''}</div>
+          ? `Appends to <b>${esc(sidLabel(st.sid))}</b> · <button class="link-btn" id="newSessBtn" data-tip="The next recording starts a new session instead of joining this one.">new session instead</button>`
+          : 'Starts a new session'}${kind === 'app+mic' ? ' · <span data-tip="Without headphones the microphone hears the other side through the speakers too. That echo is recognized and dropped; headphones keep your own lines clean.">use headphones</span>' : ''}</div>
       </div>
       <div class="opt-group">
         ${sourceControl(s)}
-        <div class="opt"><span class="opt-label">Engine</span>
-          <select class="field" id="engSel" title="Speech recognition model">${Object.entries(ENGINES).map(([v]) => `<option value="${v}" ${(s.engine || 'whisper') === v ? 'selected' : ''}>${esc(engineLabel(v))}</option>`).join('')}</select></div>
-        <div class="opt" title="Also recognize the same speech with other engines: Beautify compares them and keeps the better wording. Slower, needs more memory."><span class="opt-label">Also</span>
-          <div class="seg also-seg" id="alsoSeg">${Object.keys(ENGINES).filter(v => v !== (s.engine || 'whisper')).map(v => `<button data-v="${v}" class="${extraEngines(s).includes(v) ? 'on' : ''}" ${engineBlocksLang(v, s.lang) ? `disabled title="${ENGINES[v].name} recognizes Russian only"` : `title="Also recognize with ${esc(engineLabel(v))}"`}>+ ${ENGINES[v].tiny}</button>`).join('')}</div></div>
-        <div class="opt"><span class="opt-label">Language</span>
-          <div class="seg" id="langSeg">${['auto', 'en', 'ru'].map(l => `<button data-v="${l}" class="${(s.lang || 'auto') === l ? 'on' : ''}" ${engineBlocksLang(s.engine, l) ? `disabled title="${ENGINES.gigaam.name} recognizes Russian only"` : ''}>${l === 'auto' ? 'Auto' : l.toUpperCase()}</button>`).join('')}</div></div>
-        <div class="opt"><span class="opt-label">Speakers</span>
-          <select class="field" id="spkSel">${['auto', 'off', '2', '3', '4', '5', '6', '8'].map(v => `<option value="${v}" ${String(s.speakers || 'auto') === v ? 'selected' : ''}>${v === 'auto' ? 'Detect' : v === 'off' ? 'Off' : v}</option>`).join('')}</select></div>
-        ${isFile ? '' : `<div class="opt"><span class="opt-label">Auto-stop</span><input class="field num" id="minInp" type="number" min="1" value="${esc(s.minutes || 180)}"> min</div>`}
+        <div class="opt" title="Speech recognition model" data-tip="${ENGINE_TIP}"><span class="opt-label">Engine</span>
+          <select class="field" id="engSel" title="Speech recognition model" data-tip="${ENGINE_TIP}">${Object.entries(ENGINES).map(([v]) => `<option value="${v}" ${(s.engine || 'whisper') === v ? 'selected' : ''}>${esc(engineLabel(v))}</option>`).join('')}</select></div>
+        <div class="opt" title="Also recognize with other engines" data-tip="Beautify compares the transcripts of the main engine and of these, and keeps the better wording. Slower, and needs more memory."><span class="opt-label">Also</span>
+          <div class="seg also-seg" id="alsoSeg">${Object.keys(ENGINES).filter(v => v !== (s.engine || 'whisper')).map(v => `<button data-v="${v}" class="${extraEngines(s).includes(v) ? 'on' : ''}" ${engineBlocksLang(v, s.lang) ? `disabled title="Not available in English" data-tip="This engine recognizes Russian only. Set the language to Auto or Russian to add it."` : `title="Also recognize with ${esc(engineLabel(v))}" data-tip="Runs this engine next to the main one. Beautify compares the transcripts and keeps the better wording."`}>+ ${ENGINES[v].tiny}</button>`).join('')}</div></div>
+        <div class="opt" data-tip="The language being spoken. Auto lets the recognizer detect it."><span class="opt-label">Language</span>
+          <div class="seg" id="langSeg">${['auto', 'en', 'ru'].map(l => `<button data-v="${l}" class="${(s.lang || 'auto') === l ? 'on' : ''}" ${engineBlocksLang(s.engine, l) ? `disabled title="Not available in English" data-tip="The main engine recognizes Russian only. Choose Auto or Russian, or another engine."` : `data-tip="${{ auto: 'The recognizer detects the language itself.', en: 'English speech.', ru: 'Russian speech.' }[l]}"`}>${l === 'auto' ? 'Auto' : l.toUpperCase()}</button>`).join('')}</div></div>
+        <div class="opt" data-tip="${SPK_TIP}"><span class="opt-label">Speakers</span>
+          <select class="field" id="spkSel" data-tip="${SPK_TIP}">${['auto', 'off', '2', '3', '4', '5', '6', '8'].map(v => `<option value="${v}" ${String(s.speakers || 'auto') === v ? 'selected' : ''}>${v === 'auto' ? 'Detect' : v === 'off' ? 'Off' : v}</option>`).join('')}</select></div>
+        ${isFile ? '' : `<div class="opt" data-tip="Recording stops on its own after this many minutes. Can be changed while recording."><span class="opt-label">Auto-stop</span><input class="field num" id="minInp" type="number" min="1" value="${esc(s.minutes || 180)}"> min</div>`}
         ${pauseControl(s.pause || 1.5)}
-        ${isFile ? '' : `<label class="switch opt"><input type="checkbox" id="audioChk" ${s.save_audio ? 'checked' : ''}><span class="knob"></span>Save audio</label>`}
-        ${kind === 'file' ? '' : `<label class="switch opt" title="${isVideo ? 'Take a frame of the video every second (full resolution) and keep the ones that show something new' : 'Capture the screen every second and keep the frames that show something new'}"><input type="checkbox" id="autoChk" ${s.auto_frames ? 'checked' : ''}><span class="knob"></span>Auto frames</label>`}
+        ${isFile ? '' : `<label class="switch opt" data-tip="Keeps the recording as an audio file in the transcript's folder: to listen back to it, or to teach the voice bank from it."><input type="checkbox" id="audioChk" ${s.save_audio ? 'checked' : ''}><span class="knob"></span>Save audio</label>`}
+        ${kind === 'file' ? '' : `<label class="switch opt" title="Auto frames" data-tip="${isVideo ? 'Every second a frame of the video is taken in full resolution; ' : 'Every second the screen is captured; '}only the frames that show something new are kept. They go into the transcript at the moment they were on screen, like screenshots.&#10;The Auto button turns this on and off while recording."><input type="checkbox" id="autoChk" ${s.auto_frames ? 'checked' : ''}><span class="knob"></span>Auto frames</label>`}
       </div>`;
     $('#recBtn').onclick = startRecording;
     const nb = $('#newSessBtn'); if (nb) nb.onclick = newSession;
@@ -483,32 +513,32 @@ function renderControlStrip() {
   }
   if (r.state === 'error' && !st.starting) {
     el.innerHTML = `<div><div class="error-text">${esc(r.error || 'Recognizer error')}</div><div class="state-sub mono" style="white-space:pre-wrap;max-height:3.2em;overflow:hidden">${esc((r.detail || '').split('\n').slice(-2).join('\n'))}</div></div>
-      <div class="spacer"></div><button class="ghost-btn" id="showConsole">Show console</button><button class="ghost-btn" id="dismissErr">Dismiss</button>`;
+      <div class="spacer"></div><button class="ghost-btn" id="showConsole" data-tip="Opens the recognizer's console with the full error message.">Show console</button><button class="ghost-btn" id="dismissErr" data-tip="Closes this message and brings the Start button back. The error stays in the console.">Dismiss</button>`;
     $('#showConsole').onclick = toggleConsole;
     $('#dismissErr').onclick = () => { st.recorder = { state: 'idle' }; renderControl(); };
     return;
   }
   if (r.state === 'ready' && !st.starting) {
     el.innerHTML = `
-      <button class="rec-btn" id="recBtn"><span class="dot"></span>Start recording</button>
+      <button class="rec-btn" id="recBtn" data-tip="${START_TIP_OF(s.source)}"><span class="dot"></span>Start recording</button>
       <div><div class="state-title">Ready to record</div>
         <div class="state-sub">Models are loaded · recording starts when you press Start</div></div>
-      <div class="spacer"></div><button class="ghost-btn" id="cancelReady">Cancel</button>`;
+      <div class="spacer"></div><button class="ghost-btn" id="cancelReady" data-tip="Unloads the recognizer again; nothing is recorded.">Cancel</button>`;
     $('#recBtn').onclick = startRecording;
     $('#cancelReady').onclick = cancelReady;
     return;
   }
   if (st.starting || r.state === 'loading') {
     el.innerHTML = `
-      <button class="rec-btn busy" disabled><span class="spin-w"></span>Starting recording…</button>
+      <button class="rec-btn busy" disabled data-tip="The recognizer is starting. The first start can take a minute: its models are being loaded."><span class="spin-w"></span>Starting recording…</button>
       <div><div class="state-title">Preparing the recognizer</div>
         <div class="state-sub">${esc(r.state === 'loading' && r.detail ? r.detail : 'Launching…')} · the first start can take a minute</div></div>`;
     return;
   }
   if (r.state === 'stopping' || r.state === 'finalizing') {
     el.innerHTML = `
-      <button class="stop-btn busy" disabled><span class="spin-w dark"></span>Stopping…</button>
-      ${r.stop_now ? '' : `<button class="ghost-btn" id="stopNowBtn" title="Don't wait for the phrases still queued, the rest of the frames and their text: keep what is transcribed so far and save">Stop now</button>`}
+      <button class="stop-btn busy" disabled data-tip="${r.listening_at ? r.stop_now ? 'Finishing without the phrases still queued and the rest of the frames: what is transcribed so far is kept, and the session is saved.' : r.state === 'finalizing' ? 'The session is being finished and saved; what is being done right now is written under the heading.' : 'The phrases still queued are being transcribed; the session is saved when it ends.' : 'Stopping the recognizer. Nothing was recorded, so there is no session to save.'}"><span class="spin-w dark"></span>Stopping…</button>
+      ${r.stop_now ? '' : `<button class="ghost-btn" id="stopNowBtn" title="Stop now" data-tip="Do not wait for the phrases still queued, the rest of the frames and their text: keep what is transcribed so far and save.">Stop now</button>`}
       <div><div class="state-title">${r.stop_now ? 'Stopping now' : r.state === 'stopping' ? 'Finishing the last phrase' : 'Finalizing session'}</div>
         <div class="state-sub">${esc(r.detail || 'Transcribing the remaining speech')}${r.diarization ? ' · then speakers are assigned' : ''}</div></div>
       <div class="spacer"></div><div class="state-sub">${esc(r.project)} · ${esc(sidLabel(r.sid))}</div>`;
@@ -518,22 +548,22 @@ function renderControlStrip() {
   // listening
   const isFile = isFileKind(r.source), isVideo = isFile && r.source !== 'file';
   el.innerHTML = `
-    <button class="stop-btn" id="recBtn" title="Stop (same as Ctrl+C)"><span class="sq"></span>${isFile ? 'Stop' : 'Stop recording'}</button>
-    <button class="ghost-btn mute-btn${r.muted ? ' on' : ''}" id="muteBtn" title="${isFile ? (r.muted ? 'Continue reading the file' : 'Pause reading the file; the session keeps running') : r.muted ? 'Unmute the microphone and continue' : 'Mute the microphone; the session keeps running'}">${r.muted ? ICON.play + 'Resume' : ICON.pause + 'Pause'}</button>
-    <div class="rec-state"><span class="rec-pill${r.muted ? ' paused' : ''}"><span class="dot"></span>${r.muted ? 'PAUSED' : 'REC'}</span><span class="timer mono" id="timer">0:00</span></div>
-    <canvas class="meter" id="meter" width="336" height="68"></canvas>
-    <div class="pipe-status" id="pipeStatus"></div>
+    <button class="stop-btn" id="recBtn" title="Stop (same as Ctrl+C)" data-tip="Ends the recording. The phrases still queued are transcribed, then the session is saved."><span class="sq"></span>${isFile ? 'Stop' : 'Stop recording'}</button>
+    <button class="ghost-btn mute-btn${r.muted ? ' on' : ''}" id="muteBtn" title="${r.muted ? 'Resume' : 'Pause'}" data-tip="${r.muted ? RESUME_TIP[r.source === 'video-rt' ? 'video-rt' : isFile ? 'file' : 'live'][r.auto_frames ? 1 : 0] : PAUSE_TIP[isFile && r.source !== 'video-rt' ? 'file' : 'live'][r.auto_frames ? 1 : 0]}">${r.muted ? ICON.play + 'Resume' : ICON.pause + 'Pause'}</button>
+    <div class="rec-state" data-tip="${isFileKind(r.source) ? 'Time since the run started.' : 'Recording time. After the slash: the Auto-stop limit.'}"><span class="rec-pill${r.muted ? ' paused' : ''}"><span class="dot"></span>${r.muted ? 'PAUSED' : 'REC'}</span><span class="timer mono" id="timer">0:00</span></div>
+    <canvas class="meter" id="meter" width="336" height="68" data-tip="How loud the sound is. Green while speech is detected."></canvas>
+    <div class="pipe-status" id="pipeStatus" data-tip="What the recognizer is doing: the speech collected so far, and the chunks being transcribed with their progress."></div>
     ${pauseControl(st.pipeline.pause || s.pause || 1.5)}
     ${isFile ? '' : minutesControl(r.minutes || s.minutes || 180)}
-    ${r.engine && r.engine !== 'whisper' ? `<span class="chip" title="Speech recognition engine">${esc(ENGINES[r.engine]?.short || r.engine)}</span>` : ''}
-    ${(r.extra_engines || []).length ? `<span class="chip" title="Also recognized by these engines, for Beautify to compare">+${esc(r.extra_engines.map(x => ENGINES[x]?.short || x).join(' +'))}</span>` : ''}
-    ${r.lang ? `<span class="chip" title="Detected language">${esc(r.lang.toUpperCase())}</span>` : ''}
-    ${r.diarization ? '<span class="chip" title="Speakers are numbered live and refined after the session">SPEAKERS</span>' : ''}
+    ${r.engine && r.engine !== 'whisper' ? `<span class="chip" title="Engine" data-tip="The model that turned the speech into text.">${esc(ENGINES[r.engine]?.short || r.engine)}</span>` : ''}
+    ${(r.extra_engines || []).length ? `<span class="chip" title="Also recognized by" data-tip="These engines recognized the same speech too; Beautify compares the transcripts and keeps the better wording.">+${esc(r.extra_engines.map(x => ENGINES[x]?.short || x).join(' +'))}</span>` : ''}
+    ${r.lang ? `<span class="chip" title="Language" data-tip="The language the recognizer heard the speech in.">${esc(r.lang.toUpperCase())}</span>` : ''}
+    ${r.diarization ? '<span class="chip" title="Speakers" data-tip="The voices are told apart while recording: Speaker 1, Speaker 2… They are named by voice once the recording is over.">SPEAKERS</span>' : ''}
     ${sourceChip(r)}
     <div class="spacer"></div>
     ${!mine ? `<span class="state-sub">Recording in <b>${esc(r.project)}</b></span>` : ''}
-    ${isFile && !isVideo ? '' : `<button class="ghost-btn auto-btn${r.auto_frames ? ' on' : ''}" id="autoBtn" title="${r.auto_frames ? 'Stop automatic frames' : isVideo ? 'Take a frame of the video every second and keep the ones that show something new' : 'Capture the screen every second and keep the frames that show something new'}"><span class="auto-dot"></span>Auto${r.auto_frames && r.frame_stats && r.frame_stats.scenes != null ? ` · ${r.frame_stats.scenes}` : ''}</button>`}
-    ${isFile && r.source !== 'video-rt' ? '' : `<button class="ghost-btn" id="snapBtn" title="${isVideo ? 'Save the video frame on screen (full resolution)' : 'Take a screenshot of the capture area'}">${ICON.camera}Snap</button>`}`;
+    ${isFile && !isVideo ? '' : `<button class="ghost-btn auto-btn${r.auto_frames ? ' on' : ''}" id="autoBtn" title="${r.auto_frames ? 'Stop auto frames' : 'Auto frames'}" data-tip="${isVideo ? 'Every second a frame of the video is taken in full resolution; ' : 'Every second the screen is captured; '}only the frames that show something new are kept, and go into the transcript at their time.&#10;The number counts the scenes so far."><span class="auto-dot"></span>Auto${r.auto_frames && r.frame_stats && r.frame_stats.scenes != null ? ` · ${r.frame_stats.scenes}` : ''}</button>`}
+    ${isFile && r.source !== 'video-rt' ? '' : `<button class="ghost-btn" id="snapBtn" title="${r.source === 'video-rt' ? SNAP_TITLE['video-rt'] : SNAP_TITLE.mic}" data-tip="${r.source === 'video-rt' ? SNAP_TIP['video-rt'] : SNAP_TIP.mic}">${ICON.camera}Snap</button>`}`;
   $('#recBtn').onclick = stopRecording;
   $('#muteBtn').onclick = toggleMute;
   const ab = $('#autoBtn'); if (ab) ab.onclick = toggleAutoFrames;
@@ -562,9 +592,9 @@ function sourceControl(s) {
     else {
       const list = a.apps.slice();
       if (s.source_app && !list.some(x => x.bundle === s.source_app)) list.push({ bundle: s.source_app, name: s.source_app, gone: true });
-      extra = `<select class="field" id="appSel" title="The app whose audio to transcribe (● = playing sound now)">
+      extra = `<select class="field" id="appSel" title="The app whose audio to transcribe" data-tip="Pick the app that plays the sound: a call in Teams or Zoom, a browser with a video. ● marks an app that is playing sound right now.">
         ${list.length ? list.map(x => `<option value="${esc(x.bundle)}" ${x.bundle === s.source_app ? 'selected' : ''}>${x.playing ? '● ' : ''}${esc(x.name)}${x.gone ? ' (not running)' : ''}</option>`).join('') : '<option value="">No apps with audio</option>'}
-      </select><button class="ghost-btn small" id="appRefresh" title="Refresh the list of apps">↻</button>`;
+        </select><button class="ghost-btn small" id="appRefresh" title="Refresh the list of apps" data-tip="Reads the list of the apps playing sound again.">↻</button>`;
       // Windows without per-app capture: say that every sound will be in the recording.
       const note = (list.find(x => x.note) || {}).note;
       if (note) extra += `<span class="state-sub" title="${esc(note)}">⚠ All apps are recorded</span>`;
@@ -572,13 +602,13 @@ function sourceControl(s) {
   } else if (isFileKind(kind)) {
     const files = (audioSrc.files || []).filter(f => kind === 'file' || f.video);
     extra = files.length
-      ? `<select class="field" id="fileSel" title="${kind === 'file' ? "Audio file to transcribe (stored in the project's audio folder)" : "Video file to transcribe (stored in the project's audio folder)"}">
+      ? `<select class="field" id="fileSel" title="File to transcribe" data-tip="The file to transcribe. It lives in this transcript's audio folder; “Upload another file…” adds one.">
           ${files.map(f => `<option value="${esc(f.name)}" ${f.name === s.source_file ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
           <option value="__upload">Upload another file…</option></select>`
-      : '<button class="ghost-btn small" id="fileUpload">Choose a file…</button>';
+      : '<button class="ghost-btn small" id="fileUpload" data-tip="Opens a file dialog: pick an audio or video file. A copy goes into this transcript\'s audio folder and is selected.">Choose a file…</button>';
   }
-  return `<div class="opt"><span class="opt-label">Source</span>
-    <select class="field" id="srcSel" title="What to transcribe">${SOURCES.map(([v, l]) => `<option value="${v}" ${kind === v ? 'selected' : ''}>${l}</option>`).join('')}</select>${extra}</div>`;
+  return `<div class="opt" data-tip="Where the sound comes from: the microphone, one app's audio (a call, a browser), or an audio or video file."><span class="opt-label">Source</span>
+    <select class="field" id="srcSel" title="What to transcribe" data-tip="The microphone; an app's audio, alone or with your microphone; or an audio or video file.&#10;File: read as fast as the recognizer goes. Video file (real-time player): played and transcribed at its own speed. Video file (background): read faster than real time, nothing is played.">${SOURCES.map(([v, l]) => `<option value="${v}" ${kind === v ? 'selected' : ''}>${l}</option>`).join('')}</select>${extra}</div>`;
 }
 
 function bindSource() {
@@ -656,7 +686,7 @@ function sourceChip(r) {
     return `<span class="chip" id="srcChip" title="${esc(r.source_name || 'Audio file')}">${kind === 'file' ? 'FILE' : 'VIDEO'}${p && p.total ? ` ${fmtDur(p.done)} / ${fmtDur(p.total)}` : ''}</span>`;
   }
   const name = (r.source_name || r.source_app || 'app').toUpperCase();
-  return `<span class="chip" title="${kind === 'app+mic' ? 'App audio → Them, microphone → Me' : 'App audio only'}">${esc(name)}${kind === 'app+mic' ? ' + MIC' : ''}</span>`;
+  return `<span class="chip" title="${kind === 'app+mic' ? 'App audio → Them, microphone → Me' : 'App audio only'}" data-tip="${kind === 'app+mic' ? 'The sound of the app goes into the transcript as the other side, and the microphone as you. Without headphones, the other side leaking from the speakers into the microphone is recognized and dropped.' : 'Only the sound of the app goes into the transcript; the microphone is not recorded.'}">${esc(name)}${kind === 'app+mic' ? ' + MIC' : ''}</span>`;
 }
 
 // ── Media panel: the chosen audio / video file - the range to transcribe, the real-time player ──
@@ -694,6 +724,12 @@ function mediaTarget() {
   return null;
 }
 
+// The track's heading promises a click that moves the player: not while the run is on, nor
+// before the duration is known (the click does nothing then).
+function trackTitle() {
+  const track = $('#mTrack');
+  if (track) track.title = media.live || !media.duration ? '' : 'Click to move the player here';
+}
 function renderMedia() {
   const panel = $('#mediaPanel'), t = mediaTarget();
   if (!t) {
@@ -713,6 +749,7 @@ function renderMedia() {
     if (media.kind !== 'video-rt' || v.dataset.autoMuted) { v.muted = false; delete v.dataset.autoMuted; }
   }
   media.live = t.live; media.kind = t.kind;
+  trackTitle();
   panel.classList.toggle('live', t.live);
   v.controls = !t.live;
   if (t.live && t.kind !== 'video-rt') v.muted = true;
@@ -726,20 +763,20 @@ function buildMedia(t, key) {
   media.start = t.live ? (+o.start || 0) : 0;
   media.end = t.live && o.end != null ? +o.end : null;
   panel.innerHTML = `
-    <video id="mVideo" preload="metadata" playsinline src="${esc(t.url || mediaUrl(t.project, t.name))}"></video>
+    <video id="mVideo" preload="metadata" playsinline src="${esc(t.url || mediaUrl(t.project, t.name))}" data-tip="The player. Before the run, play it to find where to start: Set start and Set end take its position."></video>
     <div class="media-side">
       <div class="m-title"><b>${esc(t.name)}</b><span class="state-sub" id="mState"></span></div>
-      <div class="m-track" id="mTrack" title="Click to move the player here"><div class="m-range" id="mRange"></div><div class="m-done" id="mDone"></div><div class="m-head" id="mHead"></div></div>
+      <div class="m-track" id="mTrack" title="Click to move the player here" data-tip="The marked part is what gets transcribed. The line is where the player is, or where the recognizer is while it runs."><div class="m-range" id="mRange"></div><div class="m-done" id="mDone"></div><div class="m-head" id="mHead"></div></div>
       <div class="m-ctl">
         <span class="m-now mono" id="mNow">0:00.0</span>
         <span id="mRangeCtl" class="m-ctl">
           <span class="sep"></span>
-          <button class="ghost-btn small" id="mSetStart" title="Start transcribing at the player's position">Set start</button>
-          <input class="field m-time" id="mStart" title="Start: seconds, M:SS or H:MM:SS">
+          <button class="ghost-btn small" id="mSetStart" title="Set start" data-tip="Start transcribing where the player is now, instead of at the beginning of the file.">Set start</button>
+          <input class="field m-time" id="mStart" title="Start of the range" data-tip="Where transcription starts: seconds (90), M:SS (1:30) or H:MM:SS (0:01:30).">
           <span>–</span>
-          <input class="field m-time" id="mEnd" placeholder="end" title="End: seconds, M:SS or H:MM:SS (empty = the end of the file)">
-          <button class="ghost-btn small" id="mSetEnd" title="Stop transcribing at the player's position">Set end</button>
-          <button class="link-btn" id="mReset" title="Transcribe the whole file">Whole file</button>
+          <input class="field m-time" id="mEnd" placeholder="end" title="End of the range" data-tip="Where transcription stops, written the same way. Left empty: to the end of the file.">
+          <button class="ghost-btn small" id="mSetEnd" title="Set end" data-tip="Stop transcribing where the player is now.">Set end</button>
+          <button class="link-btn" id="mReset" data-tip="Clears the range: the whole file is transcribed, from beginning to end.">Whole file</button>
           <span class="state-sub" id="mLen"></span>
         </span>
       </div>
@@ -749,6 +786,7 @@ function buildMedia(t, key) {
   v.addEventListener('loadedmetadata', () => {
     media.duration = isFinite(v.duration) ? v.duration : 0;
     if (!media.live) v.currentTime = media.start;
+    trackTitle();
     updateMedia();
   });
   v.addEventListener('timeupdate', updateMedia);
@@ -799,14 +837,14 @@ function updateMedia() {
   const hint = $('#mHint');
   if (media.live) {
     hint.innerHTML = media.kind === 'video-rt'
-      ? `Plays in step with the recognizer · <b>Pause</b> / <b>Stop</b> above · <kbd>⌃</kbd><kbd>⇧</kbd><kbd>S</kbd> or <b>Snap</b> saves the frame on screen${v.dataset.autoMuted ? ' · <button class="link-btn" id="mUnmute">sound is off: turn on</button>' : ''}`
+      ? `Plays in step with the recognizer · <b>Pause</b> / <b>Stop</b> above · <kbd>⌃</kbd><kbd>⇧</kbd><kbd>S</kbd> or <b>Snap</b> saves the frame on screen${v.dataset.autoMuted ? ' · <button class="link-btn" id="mUnmute" data-tip="Turns the sound on. The video started without sound because a page may only play sound after a click.">sound is off: turn on</button>' : ''}`
       : 'Read faster than real time, not played · the picture shows where the recognizer is';
     const um = $('#mUnmute'); if (um) um.onclick = () => { v.muted = false; delete v.dataset.autoMuted; updateMedia(); };
     return;
   }
   const d = r.source_done, name = (st.settings.source_file || '');
   const resume = d && !d.complete && d.file === name && d.position > media.start + 1;
-  hint.innerHTML = (resume ? `Last run stopped at <b>${fmtPos(d.position)}</b> · <button class="link-btn" id="mResume">continue from there</button> · ` : '') +
+  hint.innerHTML = (resume ? `Last run stopped at <b>${fmtPos(d.position)}</b> · <button class="link-btn" id="mResume" data-tip="Moves the start to where the last run stopped, so nothing is transcribed twice.">continue from there</button> · ` : '') +
     ({ 'video-rt': 'Plays from the start mark in real time; Ctrl+Shift+S takes the video frame, not a screenshot',
        video: 'Faster than real time in the background; auto frames come straight from the video',
        file: 'Faster than real time' }[media.kind] || '');
@@ -858,7 +896,7 @@ function newSession() {
 }
 
 function pauseControl(v) {
-  return `<div class="opt" title="How long a silence ends a phrase. Shorter: text appears sooner, in smaller pieces. Longer: fewer, longer chunks. Can be changed while recording.">
+  return `<div class="opt" title="Phrase gap" data-tip="How long a silence ends a phrase. Shorter: text appears sooner, in smaller pieces. Longer: fewer, longer chunks. Can be changed while recording.">
     <span class="opt-label">Phrase gap</span><input class="field num" id="pauseInp" type="number" min="0.2" max="10" step="0.1" value="${(+v).toFixed(1)}"> s</div>`;
 }
 function bindPause() {
@@ -875,7 +913,7 @@ function bindPause() {
 }
 
 function minutesControl(v) {
-  return `<div class="opt" title="Recording stops on its own after this many minutes. Can be changed while recording.">
+  return `<div class="opt" title="Auto-stop" data-tip="Recording stops on its own after this many minutes. Can be changed while recording.">
     <span class="opt-label">Auto-stop</span><input class="field num" id="minLiveInp" type="number" min="1" step="1" value="${esc(Math.round(+v))}"> min</div>`;
 }
 function bindMinutes() {
@@ -910,7 +948,7 @@ function renderPipeline() {
     const l1 = st.recorder.muted
       ? `<span class="a-dot paused"></span><b>Paused</b><span class="pl-sub">${isFile ? 'reading the file is on hold' : `${(st.recorder.source || 'mic') === 'mic' ? 'microphone' : 'audio'} muted`} · session continues</span>`
       : speaking
-      ? `<span class="a-dot speech"></span><b>Speech ${fmtSec(pl.speech)}</b><span class="pl-sub">${isFile ? 'in the file' : 'recording'} · sent after a ${(pl.pause || 1.5).toFixed(1)} s pause${isFile ? '' : ' · <button class="link-btn cut-btn" title="End this phrase now and send it to the recognizer, without waiting for the pause">Cut</button>'}</span>`
+      ? `<span class="a-dot speech"></span><b>Speech ${fmtSec(pl.speech)}</b><span class="pl-sub">${isFile ? 'in the file' : 'recording'} · sent after a ${(pl.pause || 1.5).toFixed(1)} s pause${isFile ? '' : ' · <button class="link-btn cut-btn" title="Cut" data-tip="End this phrase now and send it to the recognizer, without waiting for the pause.">Cut</button>'}</span>`
       : `<span class="a-dot"></span><b>${isFile ? 'Reading the file' : 'Listening'}</b><span class="pl-sub">waiting for speech</span>`;
     let l2, pct = null;
     if (pl.current) {
@@ -1047,7 +1085,7 @@ async function cancelReady() {
 // Closing this without an answer leaves the Start button, which then starts at once.
 function offerReady() {
   openModal(`<div class="modal-head"><h2>Ready to record</h2><p>Models are loaded. Recording has not started yet: start it now?</p></div>
-    <div class="modal-foot"><button class="ghost-btn" id="readyCancel">Cancel</button><button class="ghost-btn" data-close>Later</button><button class="primary-btn" id="readyGo">Start recording</button></div>`,
+    <div class="modal-foot"><button class="ghost-btn" id="readyCancel" data-tip="Unloads the recognizer again; nothing is recorded.">Cancel</button><button class="ghost-btn" data-close data-tip="Closes the dialog and leaves the Start button: the models stay loaded, recording begins when you press it.">Later</button><button class="primary-btn" id="readyGo" data-tip="${START_TIP_OF(st.settings.source)}">Start recording</button></div>`,
   root => {
     $('[data-close]', root).onclick = closeModal;
     $('#readyCancel', root).onclick = cancelReady;
@@ -1105,15 +1143,16 @@ function applyVis(v) {
 }
 const EYE_TITLE = {
   line: ['Hide this line: it stays here, faded, but Beautify leaves it out', 'Show this line again'],
-  shot: ['Hide this screenshot: Beautify leaves it out', 'Use this screenshot again'],
-  frame: ['Hide this frame: Beautify leaves it out', 'Use this frame again'],
+  shot: ['Hide this screenshot: Beautify leaves it out', 'Show this screenshot again'],
+  frame: ['Hide this frame: Beautify leaves it out', 'Show this frame again'],
 };
 const SIM_TITLE = {
   line: 'Hide this line and the ones like it (same or nearly the same words)',
   shot: 'Hide this picture and every one that looks like it (screenshots and frames)',
   frame: 'Hide this frame and every picture that looks like it (frames and screenshots)',
 };
-const simBtn = (kind, key) => `<button class="sim-btn" data-sim="${kind}" data-key="${esc(key)}" title="${esc(SIM_TITLE[kind])}">${ICON.similar}</button>`;
+const SIM_TIP = 'Hidden items stay here, faded, and come back with the eye. Beautify leaves them out; the message offers Undo.';
+const simBtn = (kind, key) => `<button class="sim-btn" data-sim="${kind}" data-key="${esc(key)}" title="Hide similar" data-tip="${SIM_TITLE[kind]}. ${SIM_TIP}">${ICON.similar}</button>`;
 const tools = (kind, key) => `<span class="row-tools">${simBtn(kind, key)}${eyeBtn(kind, key)}</span>`;
 
 // "Such and similar" for lines: same words after normalising, or (longer lines) mostly the
@@ -1181,11 +1220,13 @@ function eyeBtn(kind, key) {
 const visAttr = (kind, key) => `data-vis="${kind}:${esc(key)}"`;
 
 // ── Describe: a vision model writes what an image shows (replaces its OCR text in Beautify) ──
-const DESC_TITLE = ['Describe: a vision model writes what is on this image; Beautify uses it instead of the OCR text',
+// What Describe does: the same on a card and in the lightboxes
+const DESC_TIP = 'A vision model writes what is on this image; Beautify uses it instead of the OCR text. Useful for slides and diagrams that the OCR reads poorly. Needs a vision model: Settings, Screen descriptions.';
+const DESC_TITLE = ['Describe',
   'Described · click to describe again'];
 function descBtn(path, described) {
   if (!path) return '';
-  return `<button class="desc-btn${described ? ' on' : ''}" data-desc="${esc(path)}" title="${esc(DESC_TITLE[described ? 1 : 0])}">${ICON.sparkle}</button>`;
+  return `<button class="desc-btn${described ? ' on' : ''}" data-desc="${esc(path)}" title="${esc(DESC_TITLE[described ? 1 : 0])}" data-tip="${DESC_TIP}">${ICON.sparkle}</button>`;
 }
 const textUrl = (url, ext) => url ? url.replace(/\.(png|jpe?g|webp)$/i, ext) + `?t=${Date.now()}` : null;
 async function fetchText(url) {
@@ -1266,7 +1307,7 @@ function entryHtml(e, prev, isNew) {
     const shot = (st.session.screenshots || []).find(s => s.path === e.path);
     const url = shot && shot.url ? shot.url : null;
     return `<div class="row shot-row${nw}${hidCls('shot', name)}" data-time="${esc(e.time)}" ${visAttr('shot', name)}><span class="t">${esc(e.time)}</span><div class="body">
-      <div class="shot-inline" data-path="${esc(e.path)}">${url ? `<img src="${esc(url)}" alt="">` : ''}<span class="lbl"><b>Screenshot</b>${esc(name)}</span></div></div>${tools('shot', name)}</div>`;
+      <div class="shot-inline" data-path="${esc(e.path)}" data-tip="Click to open the screenshot and read its text.">${url ? `<img src="${esc(url)}" alt="">` : ''}<span class="lbl"><b>Screenshot</b>${esc(name)}</span></div></div>${tools('shot', name)}</div>`;
   }
   const k = e.key || '';
   if (e.kind === 'selection') {
@@ -1275,8 +1316,9 @@ function entryHtml(e, prev, isNew) {
   const cont = e.speaker != null && prev && prev.kind === 'speech' && prev.speaker === e.speaker
     && prev.speaker_guess === e.speaker_guess;
   const n = e.speaker_n != null ? e.speaker_n : (typeof e.speaker === 'number' ? e.speaker : null);
-  const guess = e.speaker_guess ? `<span class="spk-guess" data-no-i18n>· ${esc(e.speaker_guess)}?</span>` : '';
-  const how = e.speaker_override ? ' title="Set for this line"' : (n != null && typeof e.speaker === 'string' ? ` title="Speaker ${n}, recognized by voice"` : '');
+  const guess = e.speaker_guess ? `<span class="spk-guess" data-tip="A name suggested for this voice (by what was said: Beautify, an external transcript, a note — or by the voice match itself); it is not confirmed yet.">· <span data-no-i18n>${esc(e.speaker_guess)}</span>?</span>` : '';
+  const how = (e.speaker_override ? ' title="Set for this line"' : (n != null && typeof e.speaker === 'string' ? ` title="Speaker ${n}, recognized by voice"` : ''))
+    + (n != null && st.voices && st.voices.available ? ' data-tip="Click to name this voice: choose a person, add a new one, or say it is you. Once you name a voice, it is recognized by name in the next meetings."' : '');
   const spk = e.speaker != null ? `<div class="spk${n != null && st.voices && st.voices.available ? ' spk-click' : ''}${e.speaker_override ? ' spk-line' : ''}" style="--sc:${speakerColor(e.speaker)}"${n != null ? ` data-cluster="${n}"` : ''}${how}><span${typeof e.speaker === 'string' ? ' data-no-i18n' : ''}>${esc(speakerName(e.speaker))}</span>${guess}</div>` : '';
   return `<div class="row${e.speaker != null ? ' has-spk' : ''}${cont ? ' cont' : ''}${nw}${hidCls('line', k)}" data-time="${esc(e.time)}" ${visAttr('line', k)}><span class="t">${esc(e.time)}</span><div class="body">${spk}<p>${esc(e.text)}</p></div>${k ? tools('line', k) : ''}</div>`;
 }
@@ -1285,7 +1327,7 @@ function entryHtml(e, prev, isNew) {
 function frameRowHtml(g, isNew) {
   const s = g.scene, url = s.last_url || s.url, t = hms(s.wall_start);
   return `<div class="row shot-row frame-row${isNew ? ' new' : ''}${hidCls('frame', s.id)}" data-time="${esc(t)}" data-fid="${s.id}" ${visAttr('frame', s.id)}><span class="t">${esc(t)}</span><div class="body">
-    <div class="shot-inline frame-inline" data-fid="${s.id}">${url ? `<img src="${esc(url)}" alt="">` : ''}<span class="lbl"><b>Auto frame #${s.id}</b>on screen ${fmtSceneDur(g.duration)}${g.shows > 1 ? ` · shown ${g.shows}×` : ''}${s.cls ? ` · ${esc(s.cls)}` : ''}</span></div></div>${tools('frame', s.id)}</div>`;
+    <div class="shot-inline frame-inline" data-fid="${s.id}" data-tip="Click to open the frame: its first and last state if it changed while on screen.">${url ? `<img src="${esc(url)}" alt="">` : ''}<span class="lbl"><b>Auto frame #${s.id}</b>on screen ${fmtSceneDur(g.duration)}${g.shows > 1 ? ` · shown ${g.shows}×` : ''}${s.cls ? ` · ${esc(s.cls)}` : ''}</span></div></div>${tools('frame', s.id)}</div>`;
 }
 
 function renderTranscript() {
@@ -1332,7 +1374,7 @@ function appendEntry(idx, entry) {
   if (st.follow) box.scrollTop = box.scrollHeight;
 }
 
-const CUT_BTN = '<button class="link-btn cut-btn" title="End this phrase now and send it to the recognizer, without waiting for the pause">Cut</button>';
+const CUT_BTN = '<button class="link-btn cut-btn" title="Cut" data-tip="End this phrase now and send it to the recognizer, without waiting for the pause.">Cut</button>';
 function renderGhost() {
   renderNoteBar();
   const g = $('#ghost'); if (!g) return;
@@ -1391,8 +1433,8 @@ const commentsUrl = () => sessUrl() + '/comments';
 function noteRowHtml(c) {
   return `<div class="row note-row" data-time="${esc(c.time || '')}" data-cid="${esc(c.id)}"><span class="t">${esc(c.time || '')}</span><div class="body">
     <div class="unote"><div class="unote-k">✍ My note <span>· not said in the meeting</span></div>
-    ${c.quote ? `<div class="unote-q">${esc(c.quote)}</div>` : ''}<div class="unote-text" title="Click to edit">${esc(c.text)}</div></div></div>
-    <span class="row-tools"><button class="note-btn" data-note-edit title="Edit the note">${ICON.edit}</button><button class="note-btn del" data-note-del title="Delete the note">${ICON.trash}</button></span></div>`;
+    ${c.quote ? `<div class="unote-q">${esc(c.quote)}</div>` : ''}<div class="unote-text" data-tip="Click to edit the note.&#10;\`↵\` saves · \`⇧↵\` adds a new line · \`esc\` cancels · an empty text deletes the note.">${esc(c.text)}</div></div></div>
+    <span class="row-tools"><button class="note-btn" data-note-edit title="Edit the note" data-tip="Opens the note for editing right here. \`↵\` saves, an empty text deletes it.">${ICON.edit}</button><button class="note-btn del" data-note-del title="Delete the note" data-tip="Deletes the note. The message that follows can undo it.">${ICON.trash}</button></span></div>`;
 }
 
 // Put the note rows in place again (after an add / edit / delete here or in another window),
@@ -1428,7 +1470,7 @@ function editNote(row) {
   if (!c) return;
   row.classList.add('editing');
   const box = row.querySelector('.unote-text');
-  box.outerHTML = `<textarea class="unote-edit">${esc(c.text)}</textarea><div class="unote-hint"><kbd>↵</kbd> save · <kbd>⇧</kbd><kbd>↵</kbd> new line · <kbd>esc</kbd> cancel · empty = delete</div>`;
+  box.outerHTML = `<textarea class="unote-edit" data-tip="\`↵\` saves · \`⇧↵\` adds a new line · \`esc\` cancels · an empty text deletes the note.">${esc(c.text)}</textarea><div class="unote-hint"><kbd>↵</kbd> save · <kbd>⇧</kbd><kbd>↵</kbd> new line · <kbd>esc</kbd> cancel · empty = delete</div>`;
   const ta = row.querySelector('textarea');
   ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
   let done = false;
@@ -1540,18 +1582,36 @@ function shotStages(s) {
       s.beautified ? 'done' : inJob ? 'active' : ''],
   ];
 }
+// What a screenshot's pipeline stage means (its tooltip); the class tells how far it got.
+const STAGE_TIP = {
+  Captured: { done: 'The screenshot has been taken.' },
+  Transcript: { done: 'Its moment is placed in the transcript.', active: 'Waiting to be placed in the transcript.' },
+  OCR: { done: 'The text on it has been read.', active: 'The text on it is being read.', err: 'The text on it could not be read.' },
+  Described: { done: 'A vision model wrote what the image shows.' },
+  Beautified: { done: 'It is in the Beautified document.', active: 'Beautify is running.', '': 'Not in a Beautified document yet: run Beautify.' },
+};
+const stageTip = (l, c) => (STAGE_TIP[l.replace(/ v\d+$/, '')] || {})[c] || '';
+// The lightbox's buttons (a screenshot or an auto frame)
+const LB_TIP = {
+  jump: 'Closes the picture and scrolls the transcript to its moment.',
+  close: 'Closes the picture. A click on the dark background does the same.',
+};
 function shotCardHtml(s, enter) {
   const url = s.url ? `${s.url}` : '';
-  return `<div class="shot-card${enter ? ' enter' : ''}${hidCls('shot', s.name)}" data-path="${esc(s.path)}" data-time="${esc(s.time)}" ${visAttr('shot', s.name)}>
-    <div class="card-tools">${descBtn(s.path, s.described)}${simBtn('shot', s.name)}${eyeBtn('shot', s.name)}<button class="shot-del" data-del="${esc(s.path)}" title="Delete screenshot">${ICON.trash}</button></div>
-    <div class="thumb" data-path="${esc(s.path)}">${url ? `<img src="${esc(url)}" loading="lazy" alt="">` : ''}</div>
+  return `<div class="shot-card${enter ? ' enter' : ''}${hidCls('shot', s.name)}" data-path="${esc(s.path)}" data-time="${esc(s.time)}" ${visAttr('shot', s.name)} data-tip="Click to find the moment of this screenshot in the transcript.">
+    <div class="card-tools">${descBtn(s.path, s.described)}${simBtn('shot', s.name)}${eyeBtn('shot', s.name)}<button class="shot-del" data-del="${esc(s.path)}" title="Delete screenshot" data-tip="Asks for confirmation, then deletes it. The file is kept in the transcript's screenshots/.trash folder.">${ICON.trash}</button></div>
+    <div class="thumb" data-path="${esc(s.path)}" data-tip="Click to open the screenshot and read its text.">${url ? `<img src="${esc(url)}" loading="lazy" alt="">` : ''}</div>
     <div class="shot-meta"><div class="top"><span class="time">${esc(s.time)}</span><span class="name">${esc(s.name)}</span></div>
-    <ol class="pipeline">${shotStages(s).map(([l, c]) => `<li class="${c}" title="${esc(l)}">${esc(l)}</li>`).join('')}</ol></div></div>`;
+    <ol class="pipeline">${shotStages(s).map(([l, c]) => `<li class="${c}" data-tip="${stageTip(l, c)}">${esc(l)}</li>`).join('')}</ol></div></div>`;
 }
 function renderShots() {
   const shots = st.session ? [...st.session.screenshots] : [];
   $('#shotCount').textContent = shots.length || '';
-  $('#snapSideBtn').classList.toggle('hidden', !(isLive() && st.recorder.state === 'listening' && st.side === 'shots'));
+  // The same Snap as the control strip's: for a video watched in real time, the frame on screen; none while a file is read in the background
+  const snapBtn = $('#snapSideBtn'), watching = st.recorder.source === 'video-rt';
+  snapBtn.classList.toggle('hidden', !(isLive() && st.recorder.state === 'listening' && st.side === 'shots' && (watching || !isFileKind(st.recorder.source))));
+  snapBtn.title = watching ? SNAP_TITLE['video-rt'] : SNAP_TITLE.mic;
+  snapBtn.dataset.tip = watching ? SNAP_TIP['video-rt'] : SNAP_TIP.mic;
   const box = $('#shots');
   if (!shots.length) {
     box.innerHTML = `<div class="empty"><div class="art">${ICON.camera}</div><h3>No screenshots yet</h3><p>Press <kbd>⌃</kbd><kbd>⇧</kbd><kbd>S</kbd> while recording. Each screenshot is OCR'd and used by Beautify to fix names and identify speakers.</p></div>`;
@@ -1591,7 +1651,7 @@ $('#shots').addEventListener('click', e => {
 function confirmDeleteShot(card, path) {
   if (card.querySelector('.shot-confirm')) return;
   card.insertAdjacentHTML('beforeend', `<div class="shot-confirm"><span>Delete this screenshot?</span>
-    <button class="danger-btn" data-yes>Delete</button><button class="ghost-btn small" data-no>Cancel</button></div>`);
+    <button class="danger-btn" data-yes data-tip="Deletes the screenshot; the file is kept in the trash folder.">Delete</button><button class="ghost-btn small" data-no data-tip="Keeps the screenshot.">Cancel</button></div>`);
   const box = card.querySelector('.shot-confirm');
   box.querySelector('[data-no]').onclick = ev => { ev.stopPropagation(); box.remove(); };
   box.querySelector('[data-yes]').onclick = ev => { ev.stopPropagation(); deleteShot(path); };
@@ -1623,7 +1683,7 @@ async function openLightbox(path) {
   const lb = $('#lightbox');
   lb.innerHTML = `<div class="lb-img">${shot.url ? `<img src="${esc(shot.url)}" alt="">` : ''}</div>
     <div class="lb-side"><div class="lb-head"><div><b>${esc(shot.time)}</b> <span style="color:#6b7480;font-size:12px">${esc(shot.name)}</span></div>
-    <div style="display:flex;gap:6px"><button class="ghost-btn small" id="lbDel" title="Delete screenshot">${ICON.trash}</button><button class="ghost-btn small lb-desc" id="lbDesc">${ICON.sparkle}Describe</button><button class="ghost-btn small" id="lbJump">Find in transcript</button><button class="ghost-btn small" id="lbClose">Close</button></div></div>
+    <div style="display:flex;gap:6px"><button class="ghost-btn small" id="lbDel" title="Delete screenshot" data-tip="Click once to arm it, once more to delete. The file is kept in the trash folder.">${ICON.trash}</button><button class="ghost-btn small lb-desc" id="lbDesc" data-tip="${DESC_TIP}">${ICON.sparkle}Describe</button><button class="ghost-btn small" id="lbJump" data-tip="${LB_TIP.jump}">Find in transcript</button><button class="ghost-btn small" id="lbClose" data-tip="${LB_TIP.close}">Close</button></div></div>
     <div class="lb-ocr" id="lbOcr">Loading OCR text…</div></div>`;
   lb.classList.remove('hidden');
   lb.dataset.path = path;
@@ -1728,15 +1788,15 @@ function renderFramesBar() {
   let html = '';
   if (live) {
     const on = st.recorder.auto_frames;
-    html = `<div class="fb-stats">${on ? '<span class="auto-dot live"></span>' : ''}${stats
+    html = `<div class="fb-stats" data-tip="Auto frames in numbers: frames looked at, scenes kept, repeats.">${on ? '<span class="auto-dot live"></span>' : ''}${stats
       ? `<b>${stats.frames}</b> frames → <b>${stats.scenes}</b> scenes${stats.revisits ? ` · ${stats.revisits} repeats` : ''}${stats.l1 && stats.l1.faces ? ` · ${stats.l1.faces} faces skipped` : ''}${stats.l1 && !stats.l1.ready ? ' · smart filter loading' : ''} · <span class="fb-state">${esc(stats.state)}</span>`
       : on ? 'Watching the screen…' : 'Auto frames are off'}</div>
-      ${st.recorder.state === 'listening' ? `<button class="ghost-btn small" id="fbAuto">${on ? 'Stop' : 'Start'} auto frames</button>` : ''}`;
+      ${st.recorder.state === 'listening' ? `<button class="ghost-btn small" id="fbAuto" data-tip="Turns Auto frames on or off for the running recording.">${on ? 'Stop' : 'Start'} auto frames</button>` : ''}`;
   } else if (n) {
     const lastN = (st.frames.selection && st.frames.selection.n) || 10;
     html = `<div class="fb-stats" title="Visible frames go to Beautify as screenshots, at their place in the transcript"><b>${used}</b> of ${n} frames go to Beautify</div>
-      <div class="fb-actions"><label class="fb-n">Best <input class="field num" id="fbN" type="number" min="1" max="100" value="${lastN}"></label>
-      <button class="ghost-btn small" id="fbPick" ${st.frames.busy ? 'disabled' : ''} title="Keep the N frames with the most said about them (pointing phrases, time on screen) and hide the rest. The eye brings any frame back.">${ICON.sparkle}Pick</button></div>`;
+      <div class="fb-actions"><label class="fb-n" data-tip="How many frames Pick keeps.">Best <input class="field num" id="fbN" type="number" min="1" max="100" value="${lastN}"></label>
+      <button class="ghost-btn small" id="fbPick" ${st.frames.busy ? 'disabled' : ''} title="Pick" data-tip="Keep the N frames with the most said about them (pointing phrases, time on screen) and hide the rest. The eye brings any frame back.">${ICON.sparkle}Pick</button></div>`;
   }
   bar.innerHTML = html;
   bar.classList.toggle('hidden', !html);
@@ -1750,14 +1810,14 @@ function frameCardHtml(g) {
   const tags = [];
   if (g.shows > 1) tags.push(`<span class="ftag" title="Shown ${g.shows} times">×${g.shows}</span>`);
   if (s.last_path) tags.push('<span class="ftag" title="Changed while on screen; the card shows the last state">updated</span>');
-  if (s.scroll_of) tags.push(`<span class="ftag" title="Looks like a scrolled #${s.scroll_of}">scroll</span>`);
+  if (s.scroll_of) tags.push(`<span class="ftag" title="Looks like a scrolled #${s.scroll_of}" data-tip="The screen was scrolled on: another part of the same screen.">scroll</span>`);
   if (s.described) tags.push('<span class="ftag" title="Described by the vision model: Beautify uses it instead of the OCR text">described</span>');
-  else if (s.ocr_ready) tags.push('<span class="ftag" title="The text on it is recognized (OCR)">OCR</span>');
-  if (s.cls) tags.push(`<span class="ftag" title="Level 1 (CLIP) guess, ${Math.round((s.cls_score || 0) * 100)}%">${esc(s.cls)}</span>`);
-  if (s.features && s.features.deixis) tags.push(`<span class="ftag hot" title="${esc((s.deixis || []).join(' · '))}">“${s.features.deixis} pointer${s.features.deixis > 1 ? 's' : ''}”</span>`);
-  return `<div class="frame-card${s.selected ? ' picked' : ''}${hidCls('frame', s.id)}" data-id="${s.id}" ${visAttr('frame', s.id)} title="Show in the transcript">
+  else if (s.ocr_ready) tags.push('<span class="ftag" title="The text on it is recognized (OCR)" data-tip="The text on the picture has been read (OCR); it goes into Beautify with the frame.">OCR</span>');
+  if (s.cls) tags.push(`<span class="ftag" title="Level 1 (CLIP) guess, ${Math.round((s.cls_score || 0) * 100)}%" data-tip="What the picture seems to show, guessed by a small model; the number is how sure it is.">${esc(s.cls)}</span>`);
+  if (s.features && s.features.deixis) tags.push(`<span class="ftag hot" title="${esc((s.deixis || []).join(' · '))}" data-tip="Pointing words heard while the frame was on screen (“this”, “here”…): what was being shown at that moment.">“${s.features.deixis} pointer${s.features.deixis > 1 ? 's' : ''}”</span>`);
+  return `<div class="frame-card${s.selected ? ' picked' : ''}${hidCls('frame', s.id)}" data-id="${s.id}" ${visAttr('frame', s.id)} data-tip="Click to find the moment this frame was on screen in the transcript.">
     <div class="card-tools">${descBtn(s.last_path || s.path, s.described)}${simBtn('frame', s.id)}${eyeBtn('frame', s.id)}</div>
-    <div class="thumb" data-fid="${s.id}" title="Open">${url ? `<img src="${esc(url)}" loading="lazy" alt="">` : ''}${s.selected ? '<span class="pick-star" title="Picked">★</span>' : ''}</div>
+    <div class="thumb" data-fid="${s.id}" title="Open" data-tip="Click to open the frame: its first and last state if it changed while on screen.">${url ? `<img src="${esc(url)}" loading="lazy" alt="">` : ''}${s.selected ? '<span class="pick-star" data-tip="Kept by Pick: one of the frames with the most said about them.">★</span>' : ''}</div>
     <div class="shot-meta"><div class="top"><span class="time">${esc(hms(s.wall_start))}</span><span class="name">#${s.id} · ${fmtSceneDur(g.duration)}${s.score != null ? ` · score ${s.score.toFixed(1)}` : ''}</span></div>
     <div class="ftags">${tags.join('')}</div></div></div>`;
 }
@@ -1805,7 +1865,7 @@ function openFrameLightbox(id) {
   const urls = [s.url, s.last_url].filter(Boolean);
   lb.innerHTML = `<div class="lb-img${urls.length > 1 ? ' two' : ''}">${urls.map(u => `<img src="${esc(u)}" alt="">`).join('')}</div>
     <div class="lb-side"><div class="lb-head"><div><b>${esc(hms(s.wall_start))}</b> <span style="color:#6b7480;font-size:12px">frame #${s.id}${s.last_url ? ' · first and last state' : ''}</span></div>
-    <div style="display:flex;gap:6px"><button class="ghost-btn small lb-desc" id="lbDesc">${ICON.sparkle}Describe</button><button class="ghost-btn small" id="lbJump">Find in transcript</button><button class="ghost-btn small" id="lbClose">Close</button></div></div>
+    <div style="display:flex;gap:6px"><button class="ghost-btn small lb-desc" id="lbDesc" data-tip="${DESC_TIP}">${ICON.sparkle}Describe</button><button class="ghost-btn small" id="lbJump" data-tip="${LB_TIP.jump}">Find in transcript</button><button class="ghost-btn small" id="lbClose" data-tip="${LB_TIP.close}">Close</button></div></div>
     <div class="lb-ocr" id="lbOcr">${esc(info)}</div></div>`;
   lb.classList.remove('hidden');
   const shown = s.last_path || s.path;
@@ -1824,6 +1884,13 @@ function versions() { return (st.session && st.session.manifest && st.session.ma
 function latestVersion() { const d = versions().filter(v => v.status === 'done'); return d[d.length - 1] || null; }
 function lastAttempt() { const v = versions(); return v[v.length - 1] || null; }
 
+// What Beautify does (its tooltip, also on the button in the empty Beautified tab)
+const BEAUTIFY_TIP = 'Turns the transcript, the screenshots and the notes into the Beautified document. The first run builds it from scratch; each later run adds what is new to the latest version.\nNeeds an AI: Claude Code, or a model through an API.';
+const NO_AI_TIP = 'Needs an AI (Claude Code, or a model through an API); without one, the click opens the AI choice.';
+// What the Engine and Speakers selects do: on the select and on its label
+const ENGINE_TIP = 'The model that turns speech into text. Whisper is the default, GigaAM is Russian only, Parakeet knows Russian and English.\nA model not downloaded yet is fetched on first use.';
+const SPK_TIP = 'Tells the speakers apart by their voices. Detect counts them itself; a number tells it how many to expect. Off is faster, for a single speaker.\nThey are numbered while recording and named by voice once it is over.';
+
 function renderBeautify() {
   const el = $('#beautifyCtl');
   if (!st.session) { el.innerHTML = ''; $('#versionBadge').textContent = ''; return; }
@@ -1836,49 +1903,55 @@ function renderBeautify() {
 
   if (job && job.status === 'running') {
     const lastStep = job.steps[job.steps.length - 1];
-    el.innerHTML = `<div class="b-status" id="bStatus"><span class="s1">Beautifying v${job.v} · ${esc(modeLabel(job.mode))}</span><span class="s2" id="bStep">${esc(lastStep ? lastStep.text : '')}</span></div>
-      <button class="beautify-btn running" disabled><span class="spin-w"></span><span id="bElapsed">${fmtDur(Date.now() / 1000 - job.started)}</span></button>
-      <button class="cancel-x" id="bCancel" title="Cancel">${ICON.x}</button>`;
+    el.innerHTML = `<div class="b-status" id="bStatus" data-tip="Beautify is running. Click to open the Beautified tab and follow its steps."><span class="s1">Beautifying v${job.v} · ${esc(modeLabel(job.mode))}</span><span class="s2" id="bStep">${esc(lastStep ? lastStep.text : '')}</span></div>
+      <button class="beautify-btn running" disabled data-tip="Beautify is running; the cross on the right cancels it."><span class="spin-w"></span><span id="bElapsed">${fmtDur(Date.now() / 1000 - job.started)}</span></button>
+      <button class="cancel-x" id="bCancel" title="Cancel" data-tip="Cancels this Beautify run. The unfinished version stays in the History as cancelled; the earlier ones stay.">${ICON.x}</button>`;
     $('#bCancel').onclick = () => api('DELETE', sessUrl() + '/beautify').catch(fail);
     $('#bStatus').onclick = () => switchTab('beautified');
     return;
   }
   let status = '';
   if (last && last.status === 'failed' && (!latest || last.v > latest.v)) {
-    status = `<div class="b-status failed" id="bStatus" title="${esc(last.error || '')}"><span class="s1">⚠ v${last.v} failed</span><span class="s2">${esc((last.error || '').slice(0, 80))}</span></div>`;
+    status = `<div class="b-status failed" id="bStatus" title="${esc(last.error || '')}" data-tip="${last.log_url ? 'Click to open the Beautified tab: the log of this run opens from there.' : 'Click to open the Beautified tab, to try again from there.'}"><span class="s1">⚠ v${last.v} failed</span><span class="s2">${esc((last.error || '').slice(0, 80))}</span></div>`;
   } else if (latest) {
     const fin = latest.mode === 'final';
-    status = `<div class="b-status" id="bStatus" title="Open the beautified version"><span class="s1"><span class="check">${ICON.check}</span>${fin ? 'Final version ready' : 'Beautification finished'}</span>
+    status = `<div class="b-status" id="bStatus" data-tip="Opens the Beautified tab with the latest version of the document, or the one chosen in its History."><span class="s1"><span class="check">${ICON.check}</span>${fin ? 'Final version ready' : 'Beautification finished'}</span>
       <span class="s2">${latest.warning ? '⚠ ' : ''}v${latest.v} · ${esc(relTime(latest.finished || latest.created))}${latest.turns ? ` · ${latest.turns} turns` : ''}</span></div>`;
   }
   const canRun = !!(st.ai && st.ai.ready);
-  el.innerHTML = `${status}<div class="split"><button class="beautify-btn" id="bRun" title="${canRun ? esc(st.ai.label) : esc((st.ai && st.ai.problem) || 'AI is not set up') + ' - click to set up'}">${ICON.sparkle}Beautify</button><button class="beautify-btn more" id="bMore" title="More options">${ICON.chev}</button></div>`;
+  el.innerHTML = `${status}<div class="split"><button class="beautify-btn" id="bRun" title="${canRun ? 'Beautify' : esc((st.ai && st.ai.problem) || 'AI is not set up') + ' - click to set up'}" data-tip="${canRun ? BEAUTIFY_TIP : 'Beautify and chat need an AI. Click to choose one: Claude Code, or a model through an API.'}">${ICON.sparkle}Beautify</button><button class="beautify-btn more" id="bMore" title="More options" data-tip="Update, full rebuild or the final version; Summary and Facts; the prompts and the AI (with an API model, also the layout).">${ICON.chev}</button></div>`;
   $('#bRun').onclick = () => canRun ? runBeautify(latest ? 'update' : 'full') : openAiSetup();
   $('#bMore').onclick = e => openBeautifyMenu(e.currentTarget);
   const bs = $('#bStatus'); if (bs) bs.onclick = () => switchTab('beautified');
 }
 const modeLabel = m => ({ update: 'update', full: 'full rebuild', final: 'final' }[m] || m);
+// The two ways an API model's text becomes a page (their tooltips)
+const LAYOUT_TIP = {
+  model: 'The model writes the page itself, header, styles and footer included. For strong models.',
+  app: 'The app writes the page around the conversation the model returns. For small local models that would copy the style example instead.',
+};
 
 function openBeautifyMenu(anchor) {
   const latest = latestVersion();
   const finished = !isLive();
+  const noAi = !(st.ai && st.ai.ready);
   const m = $('#beautifyMenu');
   // API engine only: a small model can't be trusted with the whole document (it fills in the style reference)
   const layout = st.settings.api_layout || 'model';
-  const layoutItem = (v, title, sub) => `<button class="mi" data-layout="${v}"><span class="tick">${layout === v ? '✓' : ''}</span><span class="mi-main"><div class="mi-title">${title}</div><div class="mi-sub">${sub}</div></span></button>`;
+  const layoutItem = (v, title, sub) => `<button class="mi" data-layout="${v}" data-tip="${LAYOUT_TIP[v]}"><span class="tick">${layout === v ? '✓' : ''}</span><span class="mi-main"><div class="mi-title">${title}</div><div class="mi-sub">${sub}</div></span></button>`;
   const layouts = st.settings.beautify_engine !== 'api' ? '' : '<div class="sep"></div><div class="group">Layout</div>'
     + layoutItem('model', 'Model writes the whole document', 'Header, styles and footer too · for strong models')
     + layoutItem('app', 'App builds the frame', 'The model writes only the conversation · for small local models')
     + '<div class="sep"></div>';
   m.innerHTML = `
-    <button class="mi" data-mode="update" ${latest ? '' : 'disabled style="opacity:.5"'}><span class="mi-main"><div class="mi-title">Update with new material</div><div class="mi-sub">Extends v${latest ? latest.v : '-'} with new speech and screenshots · fastest</div></span></button>
-    <button class="mi" data-mode="full"><span class="mi-main"><div class="mi-title">Full rebuild</div><div class="mi-sub">Regenerates the whole document from the transcript</div></span></button>
-    <button class="mi" data-mode="final" ${finished ? '' : 'disabled style="opacity:.5"'}><span class="mi-main"><div class="mi-title">Final version</div><div class="mi-sub">${finished ? 'Definitive document with every speaker identified; also saved to docs/' : 'Available after the recording stops (runs automatically)'}</div></span></button>
+    <button class="mi" data-mode="update" ${latest ? '' : 'disabled style="opacity:.5"'} data-tip="${latest ? (noAi ? NO_AI_TIP + '&#10;' : '') + 'Adds the speech and screenshots since the latest version, marking what is new, confirmed or changed. The fastest run.' : 'Needs a Beautified version first: run Beautify once from scratch.'}"><span class="mi-main"><div class="mi-title">Update with new material</div><div class="mi-sub">Extends v${latest ? latest.v : '-'} with new speech and screenshots · fastest</div></span></button>
+    <button class="mi" data-mode="full" data-tip="${noAi ? NO_AI_TIP + '&#10;' : ''}Builds the whole document again from the transcript, screenshots and notes."><span class="mi-main"><div class="mi-title">Full rebuild</div><div class="mi-sub">Regenerates the whole document from the transcript</div></span></button>
+    <button class="mi" data-mode="final" ${finished ? '' : 'disabled style="opacity:.5"'} data-tip="${finished ? (noAi ? NO_AI_TIP + '&#10;' : '') + 'Builds the final version, with every speaker identified; a copy also goes to docs/.' : 'Builds the final version once the recording has stopped.'}"><span class="mi-main"><div class="mi-title">Final version</div><div class="mi-sub">${finished ? 'Final version with every speaker identified; also saved to docs/' : 'Available after the recording stops (the app then offers to build it, unless that is switched off in Settings)'}</div></span></button>
     <div class="sep"></div>
-    <button class="mi" data-insight="summary" ${st.sid ? '' : 'disabled style="opacity:.5"'}><span class="mi-main"><div class="mi-title">Generate only summary</div><div class="mi-sub">A short summary of the session, without the full document · Summary tab</div></span></button>
-    <button class="mi" data-insight="facts" ${st.sid ? '' : 'disabled style="opacity:.5"'}><span class="mi-main"><div class="mi-title">Extract facts</div><div class="mi-sub">Who said what, when and in what context · Facts tab, and the project's knowledge</div></span></button>
-    ${layouts || '<div class="sep"></div>'}<button class="mi" data-prompts="1"><span class="mi-main"><div class="mi-title">Edit prompt(s)…</div><div class="mi-sub">Beautify (this transcript), Facts and Summary (its project)</div></span></button>
-    <button class="mi mi-ai" data-ai="1"><span class="mi-main"><div class="mi-title">AI: ${esc(st.ai ? st.ai.label : '-')}</div><div class="mi-sub">Change the provider (Claude Code, Gemini, OpenAI, …), API key, model</div></span></button>`;
+    <button class="mi" data-insight="summary" ${st.sid ? '' : 'disabled style="opacity:.5"'} data-tip="${st.sid ? (noAi ? NO_AI_TIP + '&#10;' : '') + 'Makes a short summary of the session, without building the full document. It appears in the Summary tab.' : 'Needs a session: record or open one first.'}"><span class="mi-main"><div class="mi-title">Generate only summary</div><div class="mi-sub">A short summary of the session, without the full document · Summary tab</div></span></button>
+    <button class="mi" data-insight="facts" ${st.sid ? '' : 'disabled style="opacity:.5"'} data-tip="${st.sid ? (noAi ? NO_AI_TIP + '&#10;' : '') + 'Extracts the facts: who said what, when and in what context. They appear in the Facts tab and go to the project knowledge.' : 'Needs a session: record or open one first.'}"><span class="mi-main"><div class="mi-title">Extract facts</div><div class="mi-sub">Who said what, when and in what context · Facts tab, and the project's knowledge</div></span></button>
+    ${layouts || '<div class="sep"></div>'}<button class="mi" data-prompts="1" data-tip="Opens the Prompts page: the prompts of this transcript (Beautify) and of the project (Facts, Summary)."><span class="mi-main"><div class="mi-title">Edit prompt(s)…</div><div class="mi-sub">Beautify (this transcript), Facts and Summary (its project)</div></span></button>
+    <button class="mi mi-ai" data-ai="1" data-tip="The AI used for Beautify and chat: its provider, key and model."><span class="mi-main"><div class="mi-title">AI: ${esc(st.ai ? st.ai.label : '-')}</div><div class="mi-sub">Change the provider (Claude Code, Gemini, OpenAI, …), API key, model</div></span></button>`;
   m.onclick = e => {
     if (e.target.closest('.mi[data-ai]')) { closeMenus(); openAiSetup(); return; }
     const lb = e.target.closest('.mi[data-layout]');
@@ -1905,7 +1978,7 @@ function offerBeautify(project, sid) {
   if (st.jobs[key(project, sid)] && st.jobs[key(project, sid)].status === 'running') return;
   openModal(`<div class="modal-head"><h2>Recording finished</h2><p>Build the final beautified version of <b>${esc(sidLabel(sid))}</b> now?
     Hidden lines, screenshots and frames are left out. You can always start it later with <b>Beautify</b>.</p></div>
-    <div class="modal-foot"><button class="ghost-btn" data-close>Not now</button><button class="primary-btn" id="offerGo">${ICON.sparkle}Build final version</button></div>`,
+    <div class="modal-foot"><button class="ghost-btn" data-close data-tip="Closes the dialog. The final version can be built later from the Beautify menu.">Not now</button><button class="primary-btn" id="offerGo" data-tip="Builds the final version now: every speaker identified, and a copy saved to docs/. It can take a while.">${ICON.sparkle}Build final version</button></div>`,
   root => {
     $('[data-close]', root).onclick = closeModal;
     $('#offerGo', root).onclick = async () => {
@@ -1977,6 +2050,12 @@ function renderDoc() {
   renderJobCard();
   const vs = versions().filter(v => v.status === 'done');
   const tb = $('#docToolbar'), frame = $('#docFrame'), wrap = $('#docFrameWrap'), empty = $('#docEmpty');
+  const canRun = !!(st.ai && st.ai.ready);
+  // Every run is kept: the finished ones can be opened, and the last one, when it did not finish,
+  // has its log here: in the toolbar, or under the empty state when there is no finished one yet.
+  const all = versions().filter(v => v.status !== 'running');
+  const lastFailed = all.length && all[all.length - 1].status !== 'done' ? all[all.length - 1] : null;
+  const failedLog = lastFailed && lastFailed.log_url ? `<a class="ghost-btn small" href="${esc(lastFailed.log_url)}" target="_blank" title="Log of the last run (v${lastFailed.v}, ${esc(lastFailed.status)})" data-tip="What happened in the last run, which did not finish: every model call and tool call with timings.">v${lastFailed.v} log</a>` : '';
   if (!vs.length) {
     tb.innerHTML = '';
     wrap.classList.add('hidden');
@@ -1984,8 +2063,9 @@ function renderDoc() {
     empty.classList.toggle('hidden', running);
     empty.innerHTML = `<div class="art">${ICON.doc}</div><h3>No beautified version yet</h3>
       <p>Beautify turns the raw transcript and screenshots into a full annotated document: every utterance kept, real speakers identified, callouts compared with what you already know.</p>
-      ${st.session ? `<button class="beautify-btn" style="border-radius:10px;margin-top:10px" id="emptyBeautify">${ICON.sparkle}Beautify now</button>` : ''}`;
-    const b = $('#emptyBeautify'); if (b) b.onclick = () => runBeautify('full');
+      ${st.session ? `<button class="beautify-btn" style="border-radius:10px;margin-top:10px" id="emptyBeautify" data-tip="${canRun ? BEAUTIFY_TIP : 'Beautify and chat need an AI. Click to choose one: Claude Code, or a model through an API.'}">${ICON.sparkle}Beautify now</button>` : ''}
+      ${failedLog ? `<div style="margin-top:12px">${failedLog}</div>` : ''}`;
+    const b = $('#emptyBeautify'); if (b) b.onclick = () => { if (canRun) runBeautify('full'); else openAiSetup(); };
     frame.removeAttribute('src');
     return;
   }
@@ -1993,24 +2073,21 @@ function renderDoc() {
   wrap.classList.remove('hidden');
   const sel = vs.find(v => v.v === st.docVersion) || vs[vs.length - 1];
   st.docVersion = sel.v;
-  // Every run is kept: done ones can be opened, failed / cancelled ones are listed for their log.
-  const all = versions().filter(v => v.status !== 'running');
-  const lastFailed = all.length && all[all.length - 1].status !== 'done' ? all[all.length - 1] : null;
   tb.innerHTML = `
-    <label class="ver-label" for="verSel" title="Every Beautify run is kept">History</label>
-    <select class="field" id="verSel">${[...all].reverse().map(v => `<option value="${v.v}" ${v.v === sel.v ? 'selected' : ''} ${v.status === 'done' ? '' : 'disabled'}>v${v.v} · ${esc(v.mode === 'final' ? 'Final' : modeLabel(v.mode))} · ${esc(relTime(v.finished || v.created))}${v.status === 'done' ? (v.duration ? ` · ${fmtDur(v.duration)}` : '') : ` · ${esc(v.status)}`}</option>`).join('')}</select>
+    <label class="ver-label" for="verSel" data-tip="Every Beautify run is kept as a version. Pick one to read it here.">History</label>
+    <select class="field" id="verSel" data-tip="Every Beautify run is kept: pick a finished one to open it here. Failed and cancelled runs are listed too, greyed out: they cannot be opened. When the last run did not finish, its log opens from the link on the right.">${[...all].reverse().map(v => `<option value="${v.v}" ${v.v === sel.v ? 'selected' : ''} ${v.status === 'done' ? '' : 'disabled'}>v${v.v} · ${esc(v.mode === 'final' ? 'Final' : modeLabel(v.mode))} · ${esc(relTime(v.finished || v.created))}${v.status === 'done' ? (v.duration ? ` · ${fmtDur(v.duration)}` : '') : ` · ${esc(v.status)}`}</option>`).join('')}</select>
     <div class="doc-meta">
       ${sel.turns ? `<span><b>${sel.turns}</b> turns</span>` : ''}${sel.callouts ? `<span><b>${sel.callouts}</b> callouts</span>` : ''}
       <span><b>${(sel.referenced || []).length}/${(sel.screenshots || []).length}</b> screenshots</span>
       ${sel.doc_t_first ? `<span>covers <b>${esc(sel.doc_t_first)}–${esc(sel.doc_t_last)}</b> of ${esc(sel.t_first)}–${esc(sel.t_last)}</span>` : ''}
-      ${sel.warning ? `<span class="doc-warn" title="${esc(sel.warning)} - see the Log">⚠ incomplete</span>` : ''}
+      ${sel.warning ? `<span class="doc-warn" title="${esc(sel.warning)}" data-tip="This version came back with a warning: part of the document may be cut off, or contain text that is not from the transcript.&#10;The Log of this version says what.">⚠ incomplete</span>` : ''}
       ${sel.duration ? `<span>${fmtDur(sel.duration)} to generate</span>` : ''}${sel.cost ? `<span>$${(+sel.cost).toFixed(2)}</span>` : ''}
     </div>
     <div class="spacer"></div>
-    ${lastFailed && lastFailed.log_url ? `<a class="ghost-btn small" href="${esc(lastFailed.log_url)}" target="_blank" title="Log of the last run (v${lastFailed.v}, ${esc(lastFailed.status)})">v${lastFailed.v} log</a>` : ''}
-    ${sel.prompt_file_url ? `<a class="ghost-btn small" href="${esc(sel.prompt_file_url)}" target="_blank" title="The exact prompt sent for v${sel.v}">Prompt</a>` : ''}
+    ${failedLog}
+    ${sel.prompt_file_url ? `<a class="ghost-btn small" href="${esc(sel.prompt_file_url)}" target="_blank" title="The exact prompt sent for v${sel.v}" data-tip="Opens in a new tab.">Prompt</a>` : ''}
     ${sel.log_url ? `<a class="ghost-btn small" href="${esc(sel.log_url)}" target="_blank" title="What happened during v${sel.v}: every model call and tool call with timings">Log</a>` : ''}
-    ${sel.docs_url ? `<a class="ghost-btn small" href="${esc(sel.docs_url)}" target="_blank" title="Copy saved in the project's docs/ folder">${ICON.doc}docs/ copy</a>` : ''}
+    ${sel.docs_url ? `<a class="ghost-btn small" href="${esc(sel.docs_url)}" target="_blank" title="Copy saved in the transcript's docs/ folder" data-tip="The copy to give away.">${ICON.doc}docs/ copy</a>` : ''}
     <button class="ghost-btn small" id="docEmbed" title="Save this version as one HTML file with the images embedded (vN-emb.html), to share without the image folders">${ICON.doc}Embed images</button>
     <button class="ghost-btn small" id="docReveal" title="Show this version's HTML file in its folder">${ICON.open}Open</button>`;
   $('#verSel').onchange = e => { st.docVersion = +e.target.value; renderDoc(); };
@@ -2100,13 +2177,13 @@ function insToolbar(kind) {
       ${kind === 'facts' && info.count != null ? `<span><b>${info.count}</b> facts</span>` : ''}
       ${info.edited ? '<span>edited by hand</span>' : ''}
       ${info.stale && !info.edited ? '<span class="stale" title="New speech or a new Beautified version since it was made">out of date</span>' : ''}
-      ${kind === 'facts' && st.insights.knowledge_file ? `<span title="Every Beautify in this project reads it">in the project knowledge: <span class="mono" data-no-i18n>${esc(st.insights.knowledge_file)}</span></span>` : ''}</div>` : '';
-  const filters = kind === 'facts' && info ? `<div class="facts-filters"><input class="field" id="factQ" type="search" placeholder="Search facts" value="${esc(st.factFilter.q)}"></div>` : '';
+      ${kind === 'facts' && st.insights.knowledge_file ? `<span title="The other transcripts' Beautify reads it">in the project knowledge: <span class="mono" data-no-i18n>${esc(st.insights.knowledge_file)}</span></span>` : ''}</div>` : '';
+  const filters = kind === 'facts' && info ? `<div class="facts-filters"><input class="field" id="factQ" type="search" placeholder="Search facts" value="${esc(st.factFilter.q)}" data-tip="Search the facts by their number, title or text."></div>` : '';
   return `${meta}${filters}<div class="spacer"></div>
-    ${info && !running ? `<button class="ghost-btn small" data-ins-edit="${kind}" title="Edit the Markdown">${ICON.edit || ''}Edit</button>` : ''}
-    ${info && info.url ? `<button class="ghost-btn small" data-ins-open="${kind}" title="Show the file in its folder">${ICON.open}Open</button>` : ''}
-    ${info && !running ? `<button class="ghost-btn small" data-ins-del="${kind}" title="Delete it">${ICON.x}</button>` : ''}
-    <button class="ghost-btn small" data-ins-run="${kind}" ${running ? 'disabled' : ''}>${ICON.sparkle}${info ? (kind === 'facts' ? 'Re-extract' : 'Regenerate') : INS[kind].run}</button>`;
+    ${info && !running ? `<button class="ghost-btn small" data-ins-edit="${kind}" title="Edit the Markdown" data-tip="Opens the file in an editor here.${kind === 'facts' ? ' Keep the “### [F01] Title” and “- **Speaker:**” lines: the Facts tab and the search read them.' : ''}">${ICON.edit || ''}Edit</button>` : ''}
+    ${info && info.url ? `<button class="ghost-btn small" data-ins-open="${kind}" title="Show the file in its folder" data-tip="Opens the folder with the file selected.">${ICON.open}Open</button>` : ''}
+    ${info && !running ? `<button class="ghost-btn small" data-ins-del="${kind}" title="Delete it" data-tip="Asks for confirmation, then deletes the file; you can make it again.${kind === 'facts' ? ' Its facts also leave the project knowledge.' : ''}">${ICON.x}</button>` : ''}
+    <button class="ghost-btn small" data-ins-run="${kind}" ${running ? 'disabled' : ''} data-tip="${(st.ai && st.ai.ready) ? '' : NO_AI_TIP + '&#10;'}Asks the AI to make it from the Beautified document, or from the transcript when there is none.">${ICON.sparkle}${info ? (kind === 'facts' ? 'Re-extract' : 'Regenerate') : INS[kind].run}</button>`;
 }
 
 async function renderInsight(kind) {
@@ -2215,13 +2292,13 @@ function renderFactsBody() {
       ${f.f.context ? `<div class="fact-ctx"><span class="lbl">Context</span>${inlineMd(f.f.context)}</div>` : ''}
       ${f.f.statement ? `<p class="fact-stmt">${inlineMd(f.f.statement)}</p>` : ''}
       ${f.f.quote ? `<div class="fact-q">${inlineMd(f.f.quote.replace(/^\*+|\*+$/g, ''))}</div>` : ''}
-      ${tags.length ? `<div class="fact-tags">${tags.map(t => `<span class="ftg ${t.startsWith('#type/') ? 'type' : ''} ${ff.tag === t.slice(1) ? 'on' : ''}" data-tag="${esc(t.slice(1))}" title="Show only the facts with this tag">${esc(t)}</span>`).join('')}</div>` : ''}
+      ${tags.length ? `<div class="fact-tags">${tags.map(t => `<span class="ftg ${t.startsWith('#type/') ? 'type' : ''} ${ff.tag === t.slice(1) ? 'on' : ''}" data-tag="${esc(t.slice(1))}" data-tip="Shows only the facts that have this tag. Click the chip again to see all.">${esc(t)}</span>`).join('')}</div>` : ''}
     </article>`;
   };
   body.innerHTML = head + `
     <div class="facts-head"><h1>${esc(d.title)}</h1><div class="sub">${esc(d.date)}${d.date ? ' · ' : ''}${all.length} facts${shown !== all.length ? ` · <b>${shown}</b> shown` : ''}
-      ${ff.tag ? ` · tag <b>#${esc(ff.tag)}</b>` : ''}${ff.speaker ? ` · <b>${esc(ff.speaker)}</b>` : ''}${ff.tag || ff.speaker || q ? ' · <button class="link-btn" data-fclear>show all</button>' : ''}</div></div>
-    <div class="facts-people">${people.map(p => `<span class="chip-p ${ff.speaker === p.name ? 'on' : ''}" data-person="${esc(p.name)}" title="${esc([p.role, p.org].filter(x => x && x !== 'unknown').join(', ') || 'Show only what they said')}" data-no-i18n>${esc(p.name)}</span>`).join('')}</div>
+      ${ff.tag ? ` · tag <b>#${esc(ff.tag)}</b>` : ''}${ff.speaker ? ` · <b>${esc(ff.speaker)}</b>` : ''}${ff.tag || ff.speaker || q ? ' · <button class="link-btn" data-fclear data-tip="Clears the search, the person and the tag.">show all</button>' : ''}</div></div>
+    <div class="facts-people">${people.map(p => `<span class="chip-p ${ff.speaker === p.name ? 'on' : ''}" data-person="${esc(p.name)}" title="${esc([p.role, p.org].filter(x => x && x !== 'unknown').join(', '))}" data-tip="Shows only the facts this person said. Click the chip again to see everyone's." data-no-i18n>${esc(p.name)}</span>`).join('')}</div>
     ${d.overview.trim() && !ff.tag && !ff.speaker && !q ? `<div class="facts-overview md">${md(d.overview)}</div>` : ''}
     ${d.topics.map(t => { const fs = t.facts.filter(match); return fs.length ? `${t.title ? `<div class="facts-topic">${inlineMd(t.title)}</div>` : ''}${fs.map(factHtml).join('')}` : ''; }).join('')}
     ${d.rest.trim() && !ff.tag && !ff.speaker && !q ? `<div class="md">${md(d.rest)}</div>` : ''}`;
@@ -2243,7 +2320,7 @@ function renderFactsBody() {
   else if (b.dataset.insEdit) editInsight(kind);
   else if (b.dataset.insDel) {
     openModal(`<div class="modal-head"><h2>Delete the ${INS[kind].label.toLowerCase()}?</h2><p>${kind === 'facts' ? 'Its facts also leave the project knowledge.' : 'You can generate it again.'}</p></div>
-      <div class="modal-foot"><button class="ghost-btn" data-close>Cancel</button><button class="danger-btn" id="insDel">Delete</button></div>`, root => {
+      <div class="modal-foot"><button class="ghost-btn" data-close data-tip="Closes the dialog; nothing is deleted.">Cancel</button><button class="danger-btn" id="insDel" data-tip="Deletes the file for good. You can generate it again.">Delete</button></div>`, root => {
       $('[data-close]', root).onclick = closeModal;
       $('#insDel', root).onclick = async () => { closeModal(); try { await api('DELETE', insUrl(kind)); await loadInsights(); } catch (err) { fail(err); } };
     });
@@ -2254,8 +2331,8 @@ async function editInsight(kind) {
   let text = st.insightText[kind];
   if (text == null) { try { text = (await api('GET', insUrl(kind))).text; } catch (e) { fail(e); return; } }
   openModal(`<div class="modal-head"><h2>Edit the ${INS[kind].label.toLowerCase()}</h2><p>Markdown.${kind === 'facts' ? ' Keep the “### [F01] Title” and “- **Speaker:**” lines: the Facts tab and search read them. Saved facts go to the project knowledge too.' : ''}</p></div>
-    <div class="modal-body"><textarea class="field ins-editor" id="insText" spellcheck="true" data-no-i18n></textarea></div>
-    <div class="modal-foot"><button class="ghost-btn" data-close>Cancel</button><button class="primary-btn" id="insSave">Save</button></div>`, root => {
+    <div class="modal-body" data-tip="Markdown. The tab shows what is saved here."><textarea class="field ins-editor" id="insText" spellcheck="true" data-no-i18n></textarea></div>
+    <div class="modal-foot"><button class="ghost-btn" data-close data-tip="Closes the dialog; the file stays as it was.">Cancel</button><button class="primary-btn" id="insSave" data-tip="Saves the file; the tab shows the new text.">Save</button></div>`, root => {
     $('#insText', root).value = text;
     $('[data-close]', root).onclick = closeModal;
     $('#insSave', root).onclick = async () => {
@@ -2299,8 +2376,8 @@ function renderChat({ follow = true } = {}) {
   $('#clearChatBtn').classList.toggle('hidden', !(st.side === 'chat' && msgs.length));
   if (!msgs.length) {
     const q = ['Summarize the discussion so far', 'List decisions and action items', 'Who is speaking, and what are their roles?', 'What open questions should I follow up on?'];
-    log.innerHTML = `<div class="empty" style="flex:0;padding:30px 10px 10px"><div class="art">${ICON.chat}</div><h3>Ask about this session</h3><p>Answers come from the ${isLive() ? 'live' : 'saved'} transcript${st.session && st.session.screenshots.length ? ' and its screenshots' : ''}.</p></div>
-      <div class="suggest"><div class="hd">Try</div>${q.map(x => `<button data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
+    log.innerHTML = `<div class="empty" style="flex:0;padding:30px 10px 10px"><div class="art">${ICON.chat}</div><h3>Ask about this session</h3><p>Answers come from the ${isLive() ? 'live' : 'saved'} transcript${st.session && st.session.screenshots.length && !(st.ai && st.ai.engine === 'api') ? ' and its screenshots' : ''}.</p></div>
+      <div class="suggest"><div class="hd">Try</div>${q.map(x => `<button data-q="${esc(x)}" data-tip="Click to ask this.">${esc(x)}</button>`).join('')}</div>`;
   } else {
     const stick = follow || atBottom(log), top = log.scrollTop;
     log.innerHTML = msgs.map(msgHtml).join('');
@@ -2379,18 +2456,18 @@ function renderCapturePop(waiting) {
     <div class="pop-title">Screenshot area</div>
     <div class="pop-sub">What <kbd>⌃</kbd><kbd>⇧</kbd><kbd>S</kbd> and Snap capture. <kbd>⌃</kbd><kbd>⇧</kbd><kbd>M</kbd> always takes the whole screen. Changes apply immediately, even mid-recording, so this window can stay out of your screenshots.</div>
     <div class="modes">
-      <button class="mode ${cfg.mode === 'full' ? 'on' : ''}" data-m="full">${ICON.screen}Full screen<small>main display</small></button>
-      <button class="mode ${cfg.mode === 'region' ? 'on' : ''}" data-m="region">${ICON.area}Area<small>drag to select</small></button>
-      <button class="mode ${cfg.mode === 'window' ? 'on' : ''}" data-m="window">${ICON.window}Window<small>click a window</small></button>
+      <button class="mode ${cfg.mode === 'full' ? 'on' : ''}" data-m="full" data-tip="The whole main display.">${ICON.screen}Full screen<small>main display</small></button>
+      <button class="mode ${cfg.mode === 'region' ? 'on' : ''}" data-m="region" data-tip="Drag a rectangle on the screen. The same one is used every time until you change it.">${ICON.area}Area<small>drag to select</small></button>
+      <button class="mode ${cfg.mode === 'window' ? 'on' : ''}" data-m="window" data-tip="Click a window. It is captured even when other windows cover it.">${ICON.window}Window<small>click a window</small></button>
     </div>
     ${waiting ? `<div class="waiting"><span class="spinner"></span>${waiting}</div>` : ''}
-    <div class="preview" id="pvBox">${st.capture && st.capture.preview
+    <div class="preview" id="pvBox" data-tip="The capture area's latest picture; Refresh preview takes a new one.">${st.capture && st.capture.preview
       ? `<div class="pv-stage" id="pvStage"><img id="pvImg" src="${esc(st.capture.preview)}" alt="Capture preview">${cfg.frames_crop ? cropBoxHtml(cfg.frames_crop) : ''}</div>`
       : '<span class="state-sub">No preview yet</span>'}<span class="pv-label">${esc(label)}</span></div>
-    <div class="pop-row"><button class="ghost-btn small" id="winListBtn">Choose from window list</button><button class="ghost-btn small" id="pvRefresh">Refresh preview</button></div>
+    <div class="pop-row"><button class="ghost-btn small" id="winListBtn" data-tip="Pick the window from a list instead of clicking it on the screen.">Choose from window list</button><button class="ghost-btn small" id="pvRefresh" data-tip="Takes a new picture of the capture area.">Refresh preview</button></div>
     <div class="crop-row">${cfg.frames_crop
-      ? `<span><b>Screenshots and auto frames:</b> the framed part only <span class="state-sub" id="cropInfo">(${cropInfo(cfg)}) · drag to move, edges to resize</span></span><span class="crop-btns"><button class="ghost-btn small" id="detectBtn">Detect again</button><button class="ghost-btn small" id="cropReset">Use whole area</button></span>`
-      : `<span class="state-sub">Screenshots and auto frames use the whole area. If the video is only part of it (a browser or call window), detect it so slide changes aren't drowned out by the page.</span><span class="crop-btns"><button class="ghost-btn small" id="cropHand">Set by hand</button><button class="ghost-btn small" id="detectBtn">Detect video</button></span>`}</div>
+      ? `<span><b>Screenshots and auto frames:</b> the framed part only <span class="state-sub" id="cropInfo">(${cropInfo(cfg)}) · drag to move, edges to resize</span></span><span class="crop-btns"><button class="ghost-btn small" id="detectBtn" data-tip="Watches the capture area for a few seconds and frames the part that moves: the video.">Detect again</button><button class="ghost-btn small" id="cropReset" data-tip="Removes the frame: screenshots and auto frames use the whole area again.">Use whole area</button></span>`
+      : `<span class="state-sub">Screenshots and auto frames use the whole area. If the video is only part of it (a browser or call window), detect it so slide changes aren't drowned out by the page.</span><span class="crop-btns"><button class="ghost-btn small" id="cropHand" data-tip="Puts a frame on the preview that you can drag and resize.">Set by hand</button><button class="ghost-btn small" id="detectBtn" data-tip="Watches the capture area for a few seconds and frames the part that moves: the video.">Detect video</button></span>`}</div>
     <div class="win-list hidden" id="winList"></div>`;
   $('#detectBtn').onclick = detectVideo;
   const cr = $('#cropReset'); if (cr) cr.onclick = () => saveCrop(null);
@@ -2402,7 +2479,7 @@ function renderCapturePop(waiting) {
     const wl = $('#winList'); wl.classList.remove('hidden'); wl.innerHTML = '<div style="padding:10px" class="state-sub">Loading windows…</div>';
     try {
       const wins = await api('GET', '/api/capture/windows');
-      wl.innerHTML = wins.map((w, i) => `<button data-i="${i}"><span class="wo">${esc(w.owner)}</span><span class="wt">${esc(w.title)}</span></button>`).join('') || '<div style="padding:10px" class="state-sub">No windows found</div>';
+      wl.innerHTML = wins.map((w, i) => `<button data-i="${i}" data-tip="Capture this window."><span class="wo">${esc(w.owner)}</span><span class="wt">${esc(w.title)}</span></button>`).join('') || '<div style="padding:10px" class="state-sub">No windows found</div>';
       $$('button', wl).forEach(b => b.onclick = async () => {
         const w = wins[+b.dataset.i];
         renderCapturePop('Saving…');
@@ -2534,36 +2611,36 @@ async function openSettings() {
       <fieldset class="fset"><legend>AI for Beautify and chat</legend>
         ${picker ? picker.html : ''}
         <div class="ai-claude-models">
-        <div class="frow"><label>Beautify model</label><select class="field" id="setBModel">${modelOpts(s.beautify_model)}</select></div>
-        <div class="frow"><label>Chat model</label><select class="field" id="setCModel">${modelOpts(s.chat_model)}</select></div>
+        <div class="frow"><label>Beautify model</label><select class="field" id="setBModel" data-tip="The Claude Code model that builds the documents.">${modelOpts(s.beautify_model)}</select></div>
+        <div class="frow"><label>Chat model</label><select class="field" id="setCModel" data-tip="The Claude Code model that answers in Ask.">${modelOpts(s.chat_model)}</select></div>
         </div>
-        <div class="frow"><label>Final version</label><label class="switch" style="padding-top:5px"><input type="checkbox" id="setAuto" ${s.auto_final_beautify ? 'checked' : ''}><span class="knob"></span>Offer to build the final version when recording stops</label></div>
+        <div class="frow"><label>Final version</label><label class="switch" style="padding-top:5px" data-tip="When a recording stops, ask whether to build the final version right away."><input type="checkbox" id="setAuto" ${s.auto_final_beautify ? 'checked' : ''}><span class="knob"></span>Offer to build the final version when recording stops</label></div>
       </fieldset>
       ${vis ? `<fieldset class="fset"><legend>Screen descriptions</legend>
         <div class="frow"><label>Vision model</label><div><div style="display:flex;gap:8px">
-          <select class="field" id="visProv" style="width:auto"><option value="">Auto</option>${Object.entries(vis.providers).map(([id, p]) => `<option value="${id}" ${vis.provider === id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
-          <input class="field" id="visModel" value="${esc(vis.model)}"></div>
+          <select class="field" id="visProv" style="width:auto" data-tip="The provider of the model that describes screenshots (the Describe buttons)."><option value="">Auto</option>${Object.entries(vis.providers).map(([id, p]) => `<option value="${id}" ${vis.provider === id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+          <input class="field" id="visModel" value="${esc(vis.model)}" data-tip="The vision model. Empty: the provider's usual one."></div>
           <div class="help" id="visHelp"></div></div></div>
-        <div class="frow" id="visKeyRow"><label>API key</label><input class="field" id="visKey" type="password" autocomplete="off"></div>
+        <div class="frow" id="visKeyRow"><label>API key</label><input class="field" id="visKey" type="password" autocomplete="off" data-tip="The provider's key. It is stored on this computer only."></div>
       </fieldset>` : ''}
-      ${st.project ? `<fieldset class="fset"><legend>Project · ${esc(st.project)}</legend>
-        <div class="frow"><label>Knowledge folder</label><input class="field" id="setCtx" value="${esc(ps.context_dir)}" placeholder="/Users/you/Documents/CLIENT">
+      ${st.project ? `<fieldset class="fset"><legend>Transcript · ${esc(st.project)}</legend>
+        <div class="frow"><label>Knowledge folder</label><input class="field" id="setCtx" value="${esc(ps.context_dir)}" placeholder="/Users/you/Documents/CLIENT" data-tip="Claude Code runs in this folder, so the MCP servers configured there work for Beautify.">
           <div class="help">Claude Code runs in this folder, so the MCP servers configured there (e.g. <b>claude-context</b>) power the NEW / CONFIRMS / UPDATES callouts of Update runs.</div></div>
-        <div class="frow"><label>Style reference</label><input class="field" id="setStyle" value="${esc(ps.style_reference)}" placeholder="Built-in annotated-transcript style">
+        <div class="frow"><label>Style reference</label><input class="field" id="setStyle" value="${esc(ps.style_reference)}" placeholder="Built-in annotated-transcript style" data-tip="An HTML document whose look Beautify copies: the style only, never its content.">
           <div class="help">An HTML document whose look to copy (style only, never its content).</div></div>
-        <div class="frow"><label>Notes</label><div class="help" style="grid-column:2;margin:6px 0 0">Context and corrections live in the <b>Notes</b> tab (<code>notes.md</code> in the project folder).</div></div>
+        <div class="frow"><label>Notes</label><div class="help" style="grid-column:2;margin:6px 0 0">Context and corrections live in the <b>Notes</b> tab (<code>notes.md</code> in the transcript's folder).</div></div>
       </fieldset>` : ''}
       <fieldset class="fset"><legend>Recognizer</legend>
-        <div class="frow" ${st.bundledPython ? 'hidden' : ''}><label>Python</label><div style="display:flex;gap:8px"><input class="field" id="setPy" value="${esc(s.recorder_python)}" placeholder="Same as the server"><button class="ghost-btn small" id="checkPy" style="height:30px">Check</button></div>
+        <div class="frow" ${st.bundledPython ? 'hidden' : ''}><label>Python</label><div style="display:flex;gap:8px"><input class="field" id="setPy" value="${esc(s.recorder_python)}" placeholder="Same as the server" data-tip="The Python that has the recognizer's libraries installed. Empty: the server's own."><button class="ghost-btn small" id="checkPy" style="height:30px" data-tip="Saves the path, then checks that this Python can load the recognizer.">Check</button></div>
           <div class="help">The interpreter that has faster-whisper, torch and easyocr installed. <span id="checkRes" class="check-res"></span></div></div>
-        <div class="frow"><label>Device</label><select class="field" id="setDevice" style="width:auto">
+        <div class="frow"><label>Device</label><select class="field" id="setDevice" style="width:auto" data-tip="Where the recognizer runs. An NVIDIA GPU (CUDA) is several times faster; it falls back to the CPU when CUDA does not load.">
           ${[['auto', 'Auto (GPU when available)'], ['cuda', 'GPU (CUDA)'], ['cpu', 'CPU']].map(([v, l]) => `<option value="${v}" ${(s.device || 'auto') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
           <div class="help">Where Whisper and the speaker model run. An NVIDIA GPU makes Whisper several times faster; it falls back to the CPU if CUDA doesn't load.</div></div>
-        <div class="frow"><label>Auto frames</label><label class="switch" style="padding-top:5px"><input type="checkbox" id="setL1" ${s.frames_l1 !== false ? 'checked' : ''}><span class="knob"></span>Smart filter (CLIP): drop webcam faces, merge look-alike frames</label>
+        <div class="frow"><label>Auto frames</label><label class="switch" style="padding-top:5px" data-tip="Drops webcam faces and merges look-alike frames (CLIP).&#10;Applies to the next recording."><input type="checkbox" id="setL1" ${s.frames_l1 !== false ? 'checked' : ''}><span class="knob"></span>Smart filter (CLIP): drop webcam faces, merge look-alike frames</label>
           <div class="help">Applies to the next recording. Off = pixel comparison only.</div></div>
       </fieldset>
     </div>
-    <div class="modal-foot"><button class="ghost-btn" data-close>Cancel</button><button class="primary-btn" id="saveSettings">Save</button></div>`,
+    <div class="modal-foot"><button class="ghost-btn" data-close data-tip="${st.bundledPython ? 'Closes the dialog; nothing is saved.' : 'Closes the dialog; nothing is saved, but for the Python path if Check saved it.'}">Cancel</button><button class="primary-btn" id="saveSettings" data-tip="Saves everything in this dialog.">Save</button></div>`,
   root => {
     $('[data-close]', root).onclick = closeModal;
     const ai = picker && picker.mount(root);
@@ -2615,35 +2692,45 @@ $('#settingsBtn').onclick = openSettings;
 
 // ── AI provider (Beautify + chat): Claude Code or an LLM API ────────────────
 const hostOf = url => { try { return new URL(url).host; } catch (_) { return url || ''; } };
+// What choosing an AI card means (its tooltip)
+const AI_CARD_TIP = {
+  claude: 'Uses the Claude Code installed on this computer. The best results: it sees the screenshots and can use your MCP servers.',
+  noClaude: 'Claude Code is not installed on this computer. The card tells where to get it; recording works without it.',
+  api: 'Uses this provider through its API, with the model chosen below.',
+  local: 'Uses this provider through its API, with the model chosen below. It runs on this computer: no key needed.',
+  new: 'Adds an endpoint of your own that speaks the OpenAI API: on this computer (vLLM, llama.cpp) or remote (DeepSeek, DIAL). Its host, key and model are set below.',
+};
 // The AI picker (cards + key / host / model), shared by the first-run dialog and Settings.
 // chat: also offer a separate chat model for the API (Settings); else chat uses the Beautify model.
 function aiPicker(a, { chat = false } = {}) {
   const P = a.providers;
   const sel = { engine: a.engine === 'claude' && !a.claude ? 'api' : a.engine, provider: P[a.provider] ? a.provider : 'gemini' };
-  const card = (id, title, sub, disabled) => `<button type="button" class="ai-card ${disabled ? 'off' : ''}" data-id="${id}" ${disabled ? 'disabled' : ''}><b>${esc(title)}</b><span>${sub}</span></button>`;
+  // "Local" is said of the server's own local providers only: an endpoint of the user's own is
+  // "local" to the server for the sake of its key and its /v1, and may well be remote.
+  const card = (id, title, sub, disabled) => `<button type="button" class="ai-card ${disabled ? 'off' : ''}" data-id="${id}" ${disabled ? 'disabled' : ''} data-tip="${AI_CARD_TIP[id === 'claude' ? (a.claude ? 'claude' : 'noClaude') : P[id].new ? 'new' : P[id].local && !P[id].custom ? 'local' : 'api']}"><b>${esc(title)}</b><span>${sub}</span></button>`;
   const html = `
       <div class="ai-cards">
-        ${card('claude', 'Claude Code', a.claude ? 'Installed · best results: sees screenshots, uses your MCP servers' : 'Not installed on this computer (<a href="https://claude.com/claude-code" target="_blank">get it</a>)', !a.claude)}
+        ${card('claude', 'Claude Code', a.claude ? 'Installed · best results: sees screenshots, uses your MCP servers' : 'Not installed on this computer (<a href="https://claude.com/claude-code" target="_blank" data-tip="Where Claude Code is installed from, in a new tab.">get it</a>)', !a.claude)}
         ${Object.entries(P).map(([id, p]) => card(id, p.name,
           p.new ? 'Add one: vLLM, llama.cpp, DeepSeek, DIAL, any OpenAI-style API'
           : p.custom ? `${esc(hostOf(p.base_url))}${p.key ? ' · key saved' : ''}`
           : p.key ? `Key saved (${esc(p.key)})` : p.env_key ? 'Key from environment' : p.local ? 'Runs on this computer · no key' : 'Needs an API key', false)).join('')}
       </div>
-      <div class="ai-claude"><button type="button" class="ghost-btn small" id="aiClaudeTest">Test Claude Code</button>
+      <div class="ai-claude"><button type="button" class="ghost-btn small" id="aiClaudeTest" data-tip="Checks that Claude Code is installed and answers.">Test Claude Code</button>
         <span id="aiClaudeRes" class="check-res"></span></div>
       <div class="ai-api">
-        <div class="frow ai-name"><label>Name</label><div><input class="field" id="aiName" placeholder="e.g. DeepSeek, EPAM DIAL">
-          <div class="help">How this endpoint is shown in the list. <a href="#" id="aiDelEp">Remove this endpoint</a></div></div></div>
-        <div class="frow"><label>API key</label><div><input class="field" id="aiKey" type="password" autocomplete="off">
+        <div class="frow ai-name"><label>Name</label><div><input class="field" id="aiName" placeholder="e.g. DeepSeek, EPAM DIAL" data-tip="How this endpoint is shown in the list.">
+          <div class="help">How this endpoint is shown in the list. <a href="#" id="aiDelEp" data-tip="Removes this endpoint from the list at once; Cancel does not bring it back.">Remove this endpoint</a></div></div></div>
+        <div class="frow"><label>API key</label><div><input class="field" id="aiKey" type="password" autocomplete="off" data-tip="The provider's API key. It is stored on this computer only.">
           <div class="help" id="aiKeyHelp"></div></div></div>
-        <div class="frow"><label>Host (base URL)</label><div><input class="field" id="aiBase">
-          <div class="help">OpenAI-compatible endpoint. Leave empty for the provider's default. Local servers: /v1 is added when there is no path.</div></div></div>
-        <div class="frow"><label>${chat ? 'Beautify model' : 'Model'}</label><div><div style="display:flex;gap:8px"><input class="field" id="aiModel" list="aiModels"><datalist id="aiModels"></datalist>
-          <button type="button" class="ghost-btn small" id="aiTest" style="height:30px;white-space:nowrap">Test</button></div>
+        <div class="frow"><label>Host (base URL)</label><div><input class="field" id="aiBase" data-tip="The API's address. Leave empty for the provider's default.">
+          <div class="help" id="aiBaseHelp">OpenAI-compatible endpoint. Leave empty for the provider's default. Local servers: /v1 is added when there is no path.</div></div></div>
+        <div class="frow"><label>${chat ? 'Beautify model' : 'Model'}</label><div><div style="display:flex;gap:8px"><input class="field" id="aiModel" list="aiModels" data-tip="The model to use. Test lists the ones the provider has."><datalist id="aiModels"></datalist>
+          <button type="button" class="ghost-btn small" id="aiTest" style="height:30px;white-space:nowrap" data-tip="Sends a short question to check the settings, and lists the available models.">Test</button></div>
           <div class="help"><span id="aiTestRes" class="check-res"></span>${chat ? '' : ' Beautify and chat use this model.'}</div></div></div>
-        ${chat ? `<div class="frow"><label>Chat model</label><div><input class="field" id="aiChatModel" list="aiModels">
+        ${chat ? `<div class="frow"><label>Chat model</label><div><input class="field" id="aiChatModel" list="aiModels" data-tip="A separate model for chat. Empty: the same as for Beautify.">
           <div class="help">Empty: the Beautify model. Test lists the provider's models.</div></div></div>` : ''}
-        <div class="frow ai-think"><label>Thinking</label><div><label class="switch" style="padding-top:5px"><input type="checkbox" id="aiThink"><span class="knob"></span>Let the model think before answering</label>
+        <div class="frow ai-think"><label>Thinking</label><div><label class="switch" style="padding-top:5px" data-tip="For thinking models on local servers. Off is much faster, and a long transcript cannot run out of context while the model thinks."><input type="checkbox" id="aiThink"><span class="knob"></span>Let the model think before answering</label>
           <div class="help">Thinking models (Qwen3 and others) on llama.cpp, vLLM or SGLang. Off is much faster, and a long transcript can't run out of context while the model thinks.</div></div></div>
         <div class="help ai-note">With an API, Beautify is one pass over the transcript and the screenshots' text (no images, no tools); chat sees the transcript and your notes.</div>
       </div>`;
@@ -2663,8 +2750,11 @@ function aiPicker(a, { chat = false } = {}) {
       $('#aiDelEp', root).classList.toggle('hidden', !p.custom || !!p.new || sel.provider === a.provider);
       $('#aiKey', root).value = '';
       $('#aiKey', root).placeholder = p.key ? `Saved: ${p.key} - type to replace` : p.env_key ? 'Using the key from the environment' : p.local ? 'Optional for local servers' : 'Paste your API key';
-      $('#aiKeyHelp', root).innerHTML = p.key_url ? `Get one at <a href="${p.key_url}" target="_blank">${esc(p.key_url.replace('https://', ''))}</a>. Stored on this computer only.` : 'Stored on this computer only.';
+      $('#aiKeyHelp', root).innerHTML = p.key_url ? `Get one at <a href="${esc(p.key_url)}" target="_blank" data-tip="${p.local && !p.custom ? 'Opens the provider\'s page in a new tab: a local server needs no key.' : 'The page where the key is created, in a new tab.'}">${esc(p.key_url.replace('https://', ''))}</a>. Stored on this computer only.` : 'Stored on this computer only.';
       $('#aiBase', root).value = same ? v.base_url : '';
+      // An endpoint of the user's own has no default host: the field is required there.
+      $('#aiBase', root).dataset.tip = p.custom ? 'The API\'s address. Required: an endpoint of your own has no default.' : 'The API\'s address. Leave empty for the provider\'s default.';
+      $('#aiBaseHelp', root).textContent = p.custom ? 'OpenAI-compatible endpoint. Local servers: /v1 is added when there is no path.' : "OpenAI-compatible endpoint. Leave empty for the provider's default. Local servers: /v1 is added when there is no path.";
       $('#aiBase', root).placeholder = p.custom ? 'https://api.deepseek.com/v1' : p.base_url || 'http://localhost:11434/v1';
       $('#aiModel', root).value = same ? v.model : '';
       $('#aiModel', root).placeholder = p.model || 'model name';
@@ -2742,7 +2832,7 @@ async function openAiSetup({ firstRun = false } = {}) {
     <div class="modal-head"><h2>${firstRun ? 'Welcome to ushi' : 'AI for Beautify and chat'}</h2>
       <p>${firstRun ? 'Recording and transcription work fully offline. To turn transcripts into annotated documents (Beautify) and to chat about them, choose an AI. You can change it later in Settings.' : 'Beautify and chat use this AI. Recording does not need it.'}</p></div>
     <div class="modal-body">${picker.html}</div>
-    <div class="modal-foot">${firstRun ? '<button class="ghost-btn" id="aiLater">Later</button>' : '<button class="ghost-btn" data-close>Cancel</button>'}<button class="primary-btn" id="aiSave">Save</button></div>`,
+    <div class="modal-foot">${firstRun ? '<button class="ghost-btn" id="aiLater" data-tip="Closes the dialog. Recording works without an AI; Beautify and chat ask for one when you use them.">Later</button>' : '<button class="ghost-btn" data-close data-tip="Closes the dialog; nothing is saved.">Cancel</button>'}<button class="primary-btn" id="aiSave" data-tip="Saves the choice. Test it first if you are not sure.">Save</button></div>`,
   root => {
     const ai = picker.mount(root);
     const close = $('[data-close]', root); if (close) close.onclick = closeModal;
@@ -2823,6 +2913,7 @@ function addLog(line) {
 function renderAll() {
   renderControl(); renderTranscript(); renderShots(); renderFrames(); renderBeautify(); renderDoc(); renderChat({ follow: false }); renderSessionMenu();
   renderWhoBar();
+  renderExternal();   // what an external file is bound to is shown for the session open now, "New session" included
 }
 
 // ── Batch queue: how many tasks are still in progress (badge on the Batch button) ──
@@ -3053,26 +3144,30 @@ async function loadExternal() {
   renderExternal();
 }
 
+// The binding button of an external transcript, by what the file is bound to now. With no session
+// open there is no "this session": a click then makes the file every session's, or changes nothing.
+const BIND_TIP = {
+  all: ['Used for every session in this transcript. Click to use it for this session only.', 'Used for every session in this transcript. Open a session to use it for that one only.'],
+  mine: 'Used when beautifying this session. Click to use it for every session.',
+  other: ['Belongs to another session. Click to use it for this session.', 'Belongs to another session. Click to use it for every session.'],
+};
 function renderExternal() {
   const list = $('#extList');
   $('#extBox').classList.toggle('hidden', !st.project);
   const files = st.external.files || [];
   if (!files.length) {
-    list.innerHTML = `<div class="ext-empty">Drop the Teams transcript of this meeting here (.vtt or .docx). Beautify takes speaker names from it and keeps our spelling of brands and terms.</div>`;
+    list.innerHTML = `<div class="ext-empty">Drop another tool's transcript of the same meeting here (.vtt, .srt, .docx, .txt, .md). Beautify takes speaker names from it and keeps our spelling of brands and terms.</div>`;
     return;
   }
   list.innerHTML = files.map(f => {
     const on = f.sid == null || f.sid === st.sid;
     const bind = f.sid == null ? 'All sessions' : f.sid === st.sid ? 'This session' : sidLabel(f.sid);
-    const tip = f.sid == null ? 'Used for every session in this project. Click to use it for this session only.'
-      : f.sid === st.sid ? 'Used when beautifying this session. Click to use it for every session.'
-      : 'Belongs to another session. Click to use it for this session.';
     const spk = (f.speakers || []).length;
     return `<div class="ext-item${on ? '' : ' off'}" data-name="${esc(f.name)}">
       <div class="ext-main"><div class="ext-name" title="${esc(f.path)}">${esc(f.original)}</div>
       <div class="ext-meta">${f.lines} lines${spk ? ` · ${spk} speaker${spk > 1 ? 's' : ''}: ${esc(f.speakers.slice(0, 4).join(', '))}${spk > 4 ? '…' : ''}` : ''}</div></div>
-      <button class="ext-bind" data-act="bind" title="${esc(tip)}">${esc(bind)}</button>
-      <button class="ext-del" data-act="del" title="Remove">×</button></div>`;
+      <button class="ext-bind" data-act="bind" title="${esc(f.sid == null ? BIND_TIP.all[st.sid ? 0 : 1] : f.sid === st.sid ? BIND_TIP.mine : BIND_TIP.other[st.sid ? 0 : 1])}">${esc(bind)}</button>
+      <button class="ext-del" data-act="del" title="Remove" data-tip="Deletes the file for good, at once and with no confirmation: the original upload and the transcript made from it. Beautify stops using it.">×</button></div>`;
   }).join('');
 }
 
@@ -3189,13 +3284,13 @@ function renderWhoBar() {
       const color = speakerColor(n.name || +c);
       const offer = !n.name && !n.guess ? offeredName(e) : '';
       const sub = e.merged_into ? `= Speaker ${e.merged_into}` : (n.guess ? `${n.guess}?` : offer ? `${offer}?` : (n.voice ? n.voice : ''));
-      return `<button class="who-chip lvl-${lvl}" data-cluster="${esc(c)}" style="--sc:${color}" title="${esc(LEVEL[lvl].title)}">
+      return `<button class="who-chip lvl-${lvl}" data-cluster="${esc(c)}" style="--sc:${color}" title="${esc(LEVEL[lvl].title)}" data-tip="Click to name this voice, or to confirm its name. The time is how much it spoke.">
         <span class="dot"></span><span class="who-name"${n.name ? ' data-no-i18n' : ''}>${esc(label)}</span>${sub ? `<span class="who-sub" data-no-i18n>${esc(sub)}</span>` : ''}
         ${LEVEL[lvl].icon ? `<span class="who-lvl">${LEVEL[lvl].icon}</span>` : ''}<span class="who-sec">${esc(fmtSpeech(e.speech || 0))}</span></button>`;
     }).join('')
-    + (hiddenN ? `<button class="ghost-btn small who-more" id="whoMore">${st.whoAll ? 'Show fewer' : `+${hiddenN} short`}</button>` : '')
-    + `<span class="who-actions"><button class="ghost-btn small" id="whoConfirmAll" ${busy || !pending ? 'disabled' : ''} title="${pending ? 'Accept every recognized name and teach the voice bank' : 'Nothing to confirm yet: no speaker has a proposed name. Click a speaker to name it, or press Find names in speech.'}">Confirm all</button>
-      <button class="ghost-btn small" id="whoNames" ${busy ? 'disabled' : ''} title="Ask the AI who is who from names heard in the speech (“Anna, what do you think?”). Suggestions only.">${busy === 'names' ? 'Listening for names…' : 'Find names in speech'}</button></span>`;
+    + (hiddenN ? `<button class="ghost-btn small who-more" id="whoMore" data-tip="Shows the voices with little speech, or hides them again.">${st.whoAll ? 'Show fewer' : `+${hiddenN} short`}</button>` : '')
+    + `<span class="who-actions"><button class="ghost-btn small" id="whoConfirmAll" ${busy || !pending ? 'disabled' : ''} title="Confirm all" data-tip="${pending ? 'Gives every speaker the name suggested for it and teaches the voice bank. Click a speaker to change a wrong one.' : 'Nothing to confirm yet: no speaker has a proposed name. Click a speaker to name it, or press Find names in speech.'}">Confirm all</button>
+      <button class="ghost-btn small" id="whoNames" ${busy ? 'disabled' : ''} title="Find names in speech" data-tip="Ask the AI who is who, from the names heard in the speech (“Anna, what do you think?”). Suggestions only: nothing is saved until you confirm.&#10;Needs an API model; with Claude Code alone it cannot run.">${busy === 'names' ? 'Listening for names…' : 'Find names in speech'}</button></span>`;
   const roles = (v.sidecar.beautify || {}).roles || [];
   const named = all.some(c => { const n = (v.names || {})[c] || {}; return n.name || n.guess || offeredName(cl[c]); });
   if (roles.length && !named) {
@@ -3237,9 +3332,12 @@ function evidenceText(x) {
 
 // A speaker's clip: one at a time, its button reads Stop while it plays
 let spkAudio = null, spkAudioBtn = null;
+// What its button says about the click: a clip to play, or the playing one to stop
+const SPK_CLIP_TIP = 'Plays a clip of this voice.';
+const SPK_STOP_TIP = 'Stops this clip.';
 function stopSpkClip() {
   if (spkAudio) { spkAudio.onpause = spkAudio.onended = spkAudio.onerror = null; spkAudio.pause(); }
-  if (spkAudioBtn) spkAudioBtn.innerHTML = spkAudioBtn.dataset.label;
+  if (spkAudioBtn) { spkAudioBtn.innerHTML = spkAudioBtn.dataset.label; spkAudioBtn.dataset.tip = SPK_CLIP_TIP; }
   spkAudio = spkAudioBtn = null;
 }
 function toggleSpkClip(b) {
@@ -3247,7 +3345,7 @@ function toggleSpkClip(b) {
   stopSpkClip();
   const a = new Audio(`${spkUrl()}/clip/${encodeURIComponent(b.dataset.clip)}`);
   b.dataset.label = b.innerHTML;
-  b.innerHTML = `${ICON.stop} Stop`;
+  b.innerHTML = `${ICON.stop} Stop`; b.dataset.tip = SPK_STOP_TIP;
   spkAudio = a; spkAudioBtn = b;
   a.onended = a.onpause = () => { if (spkAudio === a) stopSpkClip(); };
   a.onerror = () => { if (spkAudio === a) stopSpkClip(); fail(new Error('Could not play this clip')); };
@@ -3267,27 +3365,27 @@ function openSpkPop(c, anchor, time = '') {
   const clips = (v.clips || {})[c] || [];
   const lvl = clusterLevel(c);
   const line = time ? (st.session.entries.find(x => x.time === time) || {}) : null;
-  const personRow = (id, name, right, bank) => `<button class="mi" data-person="${esc(id)}"><span class="tick">${e.person === id ? ICON.check : ''}</span><span class="mi-main"><div class="mi-title" data-no-i18n>${esc(name)}</div></span>${bank === 'personal' ? '<span class="mi-right">personal</span>' : ''}${right ? `<span class="mi-right" data-no-i18n>${esc(right)}</span>` : ''}</button>`;
+  const personRow = (id, name, right, bank) => `<button class="mi" data-person="${esc(id)}" data-tip="Names this voice as that person."><span class="tick">${e.person === id ? ICON.check : ''}</span><span class="mi-main"><div class="mi-title" data-no-i18n>${esc(name)}</div></span>${bank === 'personal' ? '<span class="mi-right">personal</span>' : ''}${right ? `<span class="mi-right" data-no-i18n>${esc(right)}</span>` : ''}</button>`;
   pop.innerHTML = `
     <div class="pop-title"><span data-no-i18n>${esc(n.name || n.guess || `Speaker ${c}`)}</span>${n.name || n.guess ? ` <span class="spk-pop-n">Speaker ${esc(c)}</span>` : ''}</div>
     <div class="pop-sub">${esc(LEVEL[lvl].title)} · ${esc(fmtSpeech(e.speech || 0))} of speech${e.score != null ? ` · voice match ${e.score.toFixed(2)}` : ''}${e.merged_into ? ` · same person as Speaker ${esc(e.merged_into)}` : ''}</div>
-    ${clips.length ? `<div class="spk-clips">${clips.map((f, i) => `<button class="ghost-btn small spk-play" data-clip="${esc(f)}">${ICON.play} Listen${clips.length > 1 ? ` ${i + 1}` : ''}</button>`).join('')}</div>` : ''}
+    ${clips.length ? `<div class="spk-clips">${clips.map((f, i) => `<button class="ghost-btn small spk-play" data-clip="${esc(f)}" data-tip="${SPK_CLIP_TIP}">${ICON.play} Listen${clips.length > 1 ? ` ${i + 1}` : ''}</button>`).join('')}</div>` : ''}
     ${(e.evidence || []).length ? `<div class="spk-ev">${e.evidence.map(x => `<div data-no-i18n>${esc(evidenceText(x))}</div>`).join('')}</div>` : ''}
     ${line ? `<div class="spk-line-box"><label>Only this line · ${esc(time)}</label>
-      <div class="spk-line-row"><select class="field" id="spkLineSel"><option value="">Said by…</option>${people.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>
-      ${line.speaker_override ? '<button class="link-btn" id="spkLineReset">Reset</button>' : ''}</div></div>` : ''}
+      <div class="spk-line-row"><select class="field" id="spkLineSel" data-tip="Sets who said this one line only; the rest of the session stays as it is."><option value="">Said by…</option>${people.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>
+      ${line.speaker_override ? '<button class="link-btn" id="spkLineReset" data-tip="Removes the choice made for this line.">Reset</button>' : ''}</div></div>` : ''}
     <div class="menu-in">
-      ${(e.suggest_new || []).length ? `<div class="group">Names found</div>${e.suggest_new.map(s => `<button class="mi" data-newname="${esc(s.name)}"><span class="tick">+</span><span class="mi-main"><div class="mi-title" data-no-i18n>${esc(s.name)}</div></span><span class="mi-right">${esc((s.kinds || []).map(k => ({ beautify: 'Beautify', teams: 'Teams', notes: 'note', speech: 'speech' }[k] || k)).join(', ') || 'add')}</span></button>`).join('')}` : ''}
+      ${(e.suggest_new || []).length ? `<div class="group">Names found</div>${e.suggest_new.map(s => `<button class="mi" data-newname="${esc(s.name)}" data-tip="Adds this name to the voice bank and gives it to this voice."><span class="tick">+</span><span class="mi-main"><div class="mi-title" data-no-i18n>${esc(s.name)}</div></span><span class="mi-right">${esc((s.kinds || []).map(k => ({ beautify: 'Beautify', teams: 'external transcript', notes: 'note', speech: 'speech' }[k] || k)).join(', ') || 'add')}</span></button>`).join('')}` : ''}
       ${sugg.length ? `<div class="group">Sounds like</div>${sugg.map(s => personRow(s.person, s.name, s.voice != null ? s.voice.toFixed(2) : '', (people.find(p => p.id === s.person) || {}).bank)).join('')}` : ''}
       ${rest.length ? `<div class="group">${sugg.length ? 'Other people' : 'People in the voice bank'}</div>${rest.map(p => personRow(p.id, p.name, p.me ? 'me' : '', p.bank)).join('')}` : ''}
     </div>
     <label for="spkNew">New person</label>
-    <div class="spk-new"><input class="field" id="spkNew" placeholder="Full name" autocomplete="off"><select class="field" id="spkBank"><option value="project">Project</option><option value="personal">Personal</option></select><button class="primary-btn" id="spkAdd">Add</button></div>
+    <div class="spk-new"><input class="field" id="spkNew" placeholder="Full name" autocomplete="off" data-tip="A person not in the bank yet: type the full name, then press Add."><select class="field" id="spkBank" data-tip="Project: this client's people only. Personal: you, and the people you meet in every project."><option value="project">Project</option><option value="personal">Personal</option></select><button class="primary-btn" id="spkAdd" data-tip="Adds the new person and gives this voice to them.">Add</button></div>
     <div class="spk-acts">
-      ${e.person && !(e.manual || e.confirmed) ? '<button class="ghost-btn small" id="spkConfirm">Confirm</button>' : ''}
-      <button class="ghost-btn small" id="spkMe" title="This is my voice: kept in your personal voice bank, known in every project">This is me</button>
-      <button class="ghost-btn small" id="spkUnknown">Don’t know</button>
-      ${others.length ? `<select class="field small" id="spkSame"><option value="">Same as…</option>${others.map(o => `<option value="${esc(o)}">${esc(clusterLabel(o, v.sidecar.clusters[o]))}${(v.names[o] || {}).name ? '' : ''}</option>`).join('')}</select>` : ''}
+      ${e.person && !(e.manual || e.confirmed) ? '<button class="ghost-btn small" id="spkConfirm" data-tip="Confirms the name suggested for this voice.">Confirm</button>' : ''}
+      <button class="ghost-btn small" id="spkMe" title="This is me" data-tip="This voice is yours. It is kept in your personal voice bank, so you are known in every project. Type your name under New person first if it is not there yet.">This is me</button>
+      <button class="ghost-btn small" id="spkUnknown" data-tip="Leaves the voice unnamed for now.">Don’t know</button>
+      ${others.length ? `<select class="field small" id="spkSame" data-tip="The same person as another voice of this session: the two are merged."><option value="">Same as…</option>${others.map(o => `<option value="${esc(o)}">${esc(clusterLabel(o, v.sidecar.clusters[o]))}${(v.names[o] || {}).name ? '' : ''}</option>`).join('')}</select>` : ''}
     </div>`;
   pop.classList.remove('hidden');
   const r = anchor.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
@@ -3377,26 +3475,26 @@ function openFixPop(info, offset = { x: 0, y: 0 }) {
   const lineVoice = st.voices && info.time && st.session && st.session.entries.some(x => x.time === info.time && x.speaker_n != null);
   pop.innerHTML = `
     <div class="pop-title">${note ? 'Comment' : who ? 'Who said it' : 'Correct the transcript'}</div>
-    <div class="seg" id="fixMode"><button data-m="fix" class="${fixMode === 'fix' ? 'on' : ''}">Fix text</button><button data-m="who" class="${who ? 'on' : ''}">Who said it</button><button data-m="note" class="${note ? 'on' : ''}"${st.sid ? '' : ' disabled'}>Comment</button></div>
+    <div class="seg" id="fixMode"><button data-m="fix" class="${fixMode === 'fix' ? 'on' : ''}" data-tip="A correction for the notes: how a misheard word should be written. Beautify and Ask apply it everywhere.">Fix text</button><button data-m="who" class="${who ? 'on' : ''}" data-tip="Who said the selected text. Saved to the notes, so Beautify gives this line, and that voice, to the person.">Who said it</button><button data-m="note" class="${note ? 'on' : ''}"${st.sid ? '' : ' disabled'} data-tip="${st.sid ? 'Your own comment on this moment: kept with the session, not in the notes, and put into the Beautified document as a callout.' : 'Your own comment on this moment: kept with the session, not in the notes, and put into the Beautified document as a callout.&#10;Needs a session: record or open one first.'}">Comment</button></div>
     <div class="pop-sub" style="margin-bottom:4px">${note
-      ? 'Your own note on this moment, not part of the meeting. Shown in the transcript, and put into the Beautified document here as a callout. Summary and facts don\'t use it.'
+      ? 'Your own note on this moment, not part of the meeting. Shown in the transcript, and put into the Beautified document here as a callout. Summary and facts see it only through that document.'
       : who
       ? 'Saved to Notes as <code>"quote" &lt;-- Name</code>, so Beautify attributes this line (and that voice) to the person.'
       : 'Saved to Notes as a rule, so Beautify and Ask apply it everywhere, and live recognition uses it as a hint.'}</div>
     ${note ? `
     <label>On${info.time ? ` · ${esc(info.time)}` : ''}</label><div class="orig quote">${esc(info.text)}</div>
-    <label for="fixNote">Your note</label><textarea class="field" id="fixNote" rows="3" placeholder="What you want to add or remember here"></textarea>
-    <div class="row-btns"><span class="kb"><kbd>↵</kbd> save · <kbd>⇧</kbd><kbd>↵</kbd> new line</span><button class="ghost-btn small" id="fixCancel">Cancel</button><button class="primary-btn" id="fixSave" style="height:28px;font-size:12.5px">Add comment</button></div>` : who ? `
+    <label for="fixNote">Your note</label><textarea class="field" id="fixNote" rows="3" placeholder="What you want to add or remember here" data-tip="What you want to add or remember about this moment. It is shown in the transcript and in the Beautified document as a callout."></textarea>
+    <div class="row-btns"><span class="kb"><kbd>↵</kbd> save · <kbd>⇧</kbd><kbd>↵</kbd> new line</span><button class="ghost-btn small" id="fixCancel" data-tip="Closes the popover; nothing is saved.">Cancel</button><button class="primary-btn" id="fixSave" style="height:28px;font-size:12.5px" data-tip="Adds the note to the transcript at this moment.">Add comment</button></div>` : who ? `
     <label>Quote${info.time ? ` · ${esc(info.time)}` : ''}</label><div class="orig quote">${esc(info.text)}</div>
-    <label for="fixWho">Said by</label><input class="field" id="fixWho" list="fixWhoList" placeholder="e.g. Jane Doe" autocomplete="off">
+    <label for="fixWho">Said by</label><input class="field" id="fixWho" list="fixWhoList" placeholder="e.g. Jane Doe" autocomplete="off" data-tip="Start typing a name: the names already known are suggested.">
     <datalist id="fixWhoList">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
-    ${lineVoice && offset.x === 0 ? '<label class="chk-line"><input type="checkbox" id="fixSaidBy" checked> Also mark this line as said by them (when they are in the voice bank)</label>' : ''}
-    <div class="row-btns"><span class="kb"><kbd>↵</kbd> save · <kbd>esc</kbd> close</span><button class="ghost-btn small" id="fixCancel">Cancel</button><button class="primary-btn" id="fixSave" style="height:28px;font-size:12.5px">Add to notes</button></div>` : `
+    ${lineVoice && offset.x === 0 ? '<label class="chk-line" data-tip="Also sets the speaker of the whole line in the transcript, when the person is in the voice bank."><input type="checkbox" id="fixSaidBy" checked> Also mark this line as said by them (when they are in the voice bank)</label>' : ''}
+    <div class="row-btns"><span class="kb"><kbd>↵</kbd> save · <kbd>esc</kbd> close</span><button class="ghost-btn small" id="fixCancel" data-tip="Closes the popover; nothing is saved.">Cancel</button><button class="primary-btn" id="fixSave" style="height:28px;font-size:12.5px" data-tip="Saves it to the notes as “quote” &lt;-- name.">Add to notes</button></div>` : `
     <label>Heard</label><div class="orig">${esc(info.text)}</div>
-    <label for="fixTo">Should be</label><textarea class="field" id="fixTo" rows="2">${esc(info.text)}</textarea>
+    <label for="fixTo">Should be</label><textarea class="field" id="fixTo" rows="2" data-tip="How it should be written. It goes into the notes as a correction.">${esc(info.text)}</textarea>
     <label for="fixWhy">Comment <span style="text-transform:none;letter-spacing:0;font-weight:500">(optional)</span></label>
-    <input class="field" id="fixWhy" placeholder="e.g. product name, person's name">
-    <div class="row-btns"><span class="kb"><kbd>↵</kbd> save · <kbd>esc</kbd> close</span><button class="ghost-btn small" id="fixCancel">Cancel</button><button class="primary-btn" id="fixSave" style="height:28px;font-size:12.5px">Add to notes</button></div>`}`;
+    <input class="field" id="fixWhy" placeholder="e.g. product name, person's name" data-tip="Optional. Saying what it is (a product, a person's name) helps the AI apply the rule.">
+    <div class="row-btns"><span class="kb"><kbd>↵</kbd> save · <kbd>esc</kbd> close</span><button class="ghost-btn small" id="fixCancel" data-tip="Closes the popover; nothing is saved.">Cancel</button><button class="primary-btn" id="fixSave" style="height:28px;font-size:12.5px" data-tip="Saves it to the notes as “heard” → “meant”.">Add to notes</button></div>`}`;
   pop.classList.remove('hidden');
   const r = info.rect, w = pop.offsetWidth, h = pop.offsetHeight;
   let left = r.left + offset.x + r.width / 2 - w / 2;
@@ -3433,7 +3531,7 @@ function openFixPop(info, offset = { x: 0, y: 0 }) {
         if (person && row && $('#fixSaidBy') && $('#fixSaidBy').checked) speakersOp({ op: 'line_override', time: info.time, person: person.id }, { quiet: true });
         if (!st.external.speakers.includes(speaker)) st.external.speakers.push(speaker);
         closeFixPop();
-        toast(`Added to Notes: “${info.text}” ← ${speaker}`, 'ok');
+        toast(`Added to Notes: “${info.text}” <-- ${speaker}`, 'ok');
         return;
       }
       const fixed = field.value.replace(/\s+/g, ' ').trim();

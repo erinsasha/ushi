@@ -50,7 +50,7 @@ const tag = (list, scope) => list.map(p => ({ ...p, scope, id: `${scope}:${p.nam
 const usedIn = text => new Set([...text.matchAll(/\{(\w+)\}/g)].map(m => m[1]));
 
 function renderNav() {
-  const item = p => `<button class="p-item ${p.id === (cur() || {}).id ? 'sel' : ''}" data-name="${esc(p.id)}">
+  const item = p => `<button class="p-item ${p.id === (cur() || {}).id ? 'sel' : ''}" data-name="${esc(p.id)}" data-tip="Opens this prompt in the editor.">
       <span class="p-name">${esc(p.title)}${dirty(p) ? '<span class="p-tag dirty">unsaved</span>' : p.custom ? '<span class="p-tag">own</span>' : ''}</span>
       <span class="p-help">${esc(p.help)}</span></button>`;
   const t = st.prompts.filter(p => p.scope === 't'), f = st.prompts.filter(p => p.scope === 'p');
@@ -65,7 +65,7 @@ function renderEdit() {
   const p = cur();
   if (!p) return;
   $('#edit').innerHTML = `<div id="pMeta" style="display:contents"></div>
-    <textarea class="p-text" id="pText" spellcheck="false"></textarea>
+    <textarea class="p-text" id="pText" spellcheck="false" data-tip="The prompt itself, as the AI reads it. Words in braces are placeholders: filled in with the transcript, the notes, and so on. Nothing changes until Save."></textarea>
     <div class="p-note" id="pNote"></div>`;
   const ta = $('#pText');
   ta.value = textOf(p);
@@ -85,13 +85,13 @@ function renderMeta() {
       <div><h2>${esc(p.title)}</h2><p>${esc(p.help)}</p></div>
       <div class="spacer"></div>
       <div class="p-actions">
-        <button class="ghost-btn small" id="pReset" ${text === p.default ? 'disabled' : ''} title="Put the built-in prompt back (saved when you press Save)">Reset to default</button>
-        <button class="ghost-btn small" id="pRevert" ${dirty(p) ? '' : 'disabled'} title="Throw away the unsaved changes">Revert</button>
-        <button class="primary-btn" id="pSave" ${dirty(p) ? '' : 'disabled'} title="⌘S">Save</button>
+        <button class="ghost-btn small" id="pReset" ${text === p.default ? 'disabled' : ''} title="Reset to default" data-tip="Puts the built-in prompt back. Saved when you press Save.">Reset to default</button>
+        <button class="ghost-btn small" id="pRevert" ${dirty(p) ? '' : 'disabled'} title="Revert" data-tip="Throws away the unsaved changes: the saved text is back.">Revert</button>
+        <button class="primary-btn" id="pSave" ${dirty(p) ? '' : 'disabled'} data-tip="Saves the prompt; the next run uses it. Nothing to save while it is unchanged.&#10;Same as \`⌘S\` or \`Ctrl+S\`.">Save</button>
       </div>
     </div>
     ${known.length ? `<div class="p-ph"><span class="p-ph-label">Placeholders</span>${known.map(k =>
-      `<button class="p-chip ${missing.includes(k) ? 'missing' : ''}" data-ph="${k}" title="${esc(p.placeholders[k])}${missing.includes(k) ? ' - not in the prompt; click to insert' : ' - click to insert'}">{${k}}</button>`).join('')}</div>` : ''}
+      `<button class="p-chip ${missing.includes(k) ? 'missing' : ''}" data-ph="${k}" title="${esc(p.placeholders[k])}" data-tip="Inserts this placeholder at the cursor in the prompt text.${missing.includes(k) ? '&#10;It is not in the prompt now, so the model will not get that part of the input.' : ''}">{${k}}</button>`).join('')}</div>` : ''}
     ${missing.length ? `<div class="p-warn">Not used: ${missing.map(k => `<b>{${esc(k)}}</b>`).join(', ')}. The model won't get that part of the input.</div>` : ''}
     ${unknown.length ? `<div class="p-warn">Unknown: ${unknown.map(k => `<b>{${esc(k)}}</b>`).join(', ')}. They are sent as they are, not filled in.</div>` : ''}`;
   $('#pNote').innerHTML = `${p.custom ? 'Its own version of this prompt is used.' : 'The built-in prompt is used.'}

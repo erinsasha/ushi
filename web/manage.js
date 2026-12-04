@@ -59,13 +59,13 @@ const mainUrl = (p, sid) => `/?${new URLSearchParams(sid ? { project: p, session
 
 function sessionRow(p, s) {
   const time = s.start ? `${hm(s.start)}${s.end && s.end !== s.start ? `–${hm(s.end)}` : ''}` : '';
-  const docs = s.versions.map(v => `<a class="pm-doc ${v.mode === 'final' ? 'final' : ''}" href="${esc(v.url)}" target="_blank" rel="noopener"
+  const docs = s.versions.map(v => `<a class="pm-doc ${v.mode === 'final' ? 'final' : ''}" href="${esc(v.url)}" target="_blank" rel="noopener" data-tip="Opens this Beautified version of the document."
       title="${esc(v.title || 'Beautified transcript')}${v.created ? ` · built ${esc(v.created.replace('T', ' ').slice(0, 16))}` : ''}">${ICON.doc}v${v.v}${v.mode === 'final' ? ' final' : ''}</a>`).join('');
   return `<div class="pm-sess">
-      <a class="pm-when" href="${mainUrl(p.name, s.sid)}" title="Open this session in the main window">
+      <a class="pm-when" href="${mainUrl(p.name, s.sid)}" data-tip="Opens this session in the main window: transcript, screenshots, documents.">
         <span class="pm-date">${esc(fmtDate(s.date) || s.sid)}</span><span class="pm-time">${esc(time)}</span></a>
       <span class="pm-lines">${s.lines} line${s.lines === 1 ? '' : 's'}</span>
-      <span class="pm-docs">${docs || '<span class="pm-none">not beautified</span>'}</span>
+      <span class="pm-docs">${docs || '<span class="pm-none" data-tip="No Beautified document for this session yet. Open the session in the main window and run Beautify.">not beautified</span>'}</span>
     </div>`;
 }
 
@@ -74,26 +74,26 @@ function card(p) {
   const all = st.expanded.has(p.name) ? p.sessions : p.sessions.slice(0, SHOWN);
   const head = st.renaming === p.name
     ? `<form class="pm-rename" data-rename="${esc(p.name)}">
-         <input class="field" name="name" value="${esc(p.name)}" spellcheck="false" autocomplete="off">
-         <button class="primary-btn small" type="submit">Rename</button>
-         <button class="ghost-btn small" type="button" data-cancel>Cancel</button>
+         <input class="field" name="name" value="${esc(p.name)}" spellcheck="false" autocomplete="off" data-tip="The new name of the transcript, and of its folder. Spaces become dashes.">
+         <button class="primary-btn small" type="submit" data-tip="Renames the transcript and its folder.">Rename</button>
+         <button class="ghost-btn small" type="button" data-cancel data-tip="Closes the renaming; the name stays.">Cancel</button>
        </form>`
-    : `<div class="pm-name-row"><a class="pm-name" href="${mainUrl(p.name)}" title="Open in the main window">${esc(p.name)}</a>${p.live ? '<span class="pm-live">● Recording</span>' : ''}${!st.folder && st.folders.length > 1 ? `<a class="pm-fchip" href="/projects?folder=${encodeURIComponent(p.folder)}" title="The project it belongs to">${esc((st.folders.find(f => f.id === p.folder) || {}).name || p.folder)}</a>` : ''}</div>`;
+    : `<div class="pm-name-row"><a class="pm-name" href="${mainUrl(p.name)}" data-tip="Opens the transcript in the main window.">${esc(p.name)}</a>${p.live ? '<span class="pm-live" data-tip="A recording is running in this transcript right now. The session appears live in the main window.">● Recording</span>' : ''}${!st.folder && st.folders.length > 1 ? `<a class="pm-fchip" href="/projects?folder=${encodeURIComponent(p.folder)}" data-tip="The project this transcript belongs to; opens that project on the Projects page.">${esc((st.folders.find(f => f.id === p.folder) || {}).name || p.folder)}</a>` : ''}</div>`;
   return `<article class="pm-proj panel" data-p="${esc(p.name)}">
     <div class="pm-head">
       <div class="pm-names">
         ${head}
-        ${p.title ? `<a class="pm-title" href="${esc(p.title_url)}" target="_blank" rel="noopener" title="The latest Beautified transcript">${esc(p.title)}</a>` : ''}
+        ${p.title ? `<a class="pm-title" href="${esc(p.title_url)}" target="_blank" rel="noopener" data-tip="Opens the latest Beautified document in a new tab.">${esc(p.title)}</a>` : ''}
         <div class="pm-meta">${n} session${n === 1 ? '' : 's'}${p.first ? ` · ${esc(span(p.first, p.last))}` : ''}</div>
       </div>
       <div class="pm-actions">
-        <button class="ghost-btn small" data-open title="Show the transcript's folder">${ICON.folder}Open</button>
-        <button class="ghost-btn small" data-edit title="Rename the transcript's folder">${ICON.edit}Rename</button>
-        <button class="ghost-btn small pm-del" data-del title="Move the transcript's folder to the Trash">${ICON.trash}Delete</button>
+        <button class="ghost-btn small" data-open data-tip="Shows the folder of the transcript in the file manager.">${ICON.folder}Open</button>
+        <button class="ghost-btn small" data-edit data-tip="Renames the transcript and its folder.">${ICON.edit}Rename</button>
+        <button class="ghost-btn small pm-del" data-del data-tip="Moves the folder of the transcript to the Trash. Asks first.">${ICON.trash}Delete</button>
       </div>
     </div>
     ${n ? `<div class="pm-sessions">${all.map(s => sessionRow(p, s)).join('')}
-      ${n > SHOWN ? `<button class="link-btn pm-more" data-more>${st.expanded.has(p.name) ? 'Show fewer' : `Show all ${n} sessions`}</button>` : ''}</div>` : ''}
+      ${n > SHOWN ? `<button class="link-btn pm-more" data-more data-tip="Shows every session of this transcript, or hides the rest again.">${st.expanded.has(p.name) ? 'Show fewer' : `Show all ${n} sessions`}</button>` : ''}</div>` : ''}
   </article>`;
 }
 
@@ -152,7 +152,7 @@ function confirmDelete(p) {
     <div class="modal-head"><h2>Delete “${esc(p.name)}”?</h2>
       <p>The transcript folder goes to the Trash with everything in it: ${p.sessions.length} session${p.sessions.length === 1 ? '' : 's'},
       screenshots, frames${docs ? ` and ${docs} Beautified document${docs === 1 ? '' : 's'}` : ''}. You can put it back from there.</p></div>
-    <div class="modal-foot"><button class="ghost-btn" data-close>Cancel</button><button class="danger-btn" id="delGo">Move to Trash</button></div>`;
+    <div class="modal-foot"><button class="ghost-btn" data-close data-tip="Closes the dialog; nothing is deleted.">Cancel</button><button class="danger-btn" id="delGo" data-tip="Moves the transcript folder to the Trash with everything in it. You can put it back from there.">Move to Trash</button></div>`;
   $('#modal').classList.remove('hidden');
   $('[data-close]', $('#modalBody')).onclick = closeModal;
   const go = $('#delGo');
