@@ -273,6 +273,14 @@ $('#folderMenu').addEventListener('click', e => {
   selectFolder(b.dataset.f).catch(fail);
 });
 $('#folderBtn').onclick = e => { renderFolderMenu(); openMenu($('#folderMenu'), e.currentTarget); };
+// A crumb's name is cut with an ellipsis in a narrow window. Its tooltip (tooltip.js) shows its title
+// as the heading: so the title is the whole name, whatever of it is visible.
+for (const [btn, name] of [['#folderBtn', '#folderName'], ['#projectBtn', '#projectName'], ['#sessionBtn', '#sessionName']]) {
+  const el = $(name), b = $(btn);
+  const sync = () => { const t = el.textContent.replace(/^●\s*/, '').trim(); b.title = t && t !== '-' ? t : ''; };
+  new MutationObserver(sync).observe(el, { childList: true, subtree: true, characterData: true });
+  sync();
+}
 
 async function selectFolder(id) {
   if (id === st.folder) return;
