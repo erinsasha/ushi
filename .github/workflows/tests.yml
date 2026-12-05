@@ -26,12 +26,15 @@ jobs:
       # A small subset of requirements.txt: only what the tests import. The app's torch /
       # easyocr / opencv / transformers are multi-GB and none of the tests need them, so
       # requirements.txt is not used here; revisit if the tests start importing more of it.
-      # ffmpeg (preinstalled on the runner image) is needed by one test: it cuts a voice
-      # clip from a recording (tests/test_voicebank.py::test_clip_cut_from_...).
       - name: Install test dependencies
         run: |
           uv venv .venv
           uv pip install --python .venv/bin/python pytest numpy fastapi httpx scikit-learn
+      # One test cuts a voice clip from a recording with ffmpeg from PATH
+      # (tests/test_voicebank.py::test_clip_cut_from_original_recording_and_examples).
+      # The runner image does not have ffmpeg.
+      - name: ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
       - name: Node tests (tooltip engine, i18n tips)
         run: node --test tests/js/*.test.js
       - name: Python tests
