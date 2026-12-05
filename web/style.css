@@ -252,6 +252,12 @@ select.field { padding-right: 26px; appearance: none; background-image: url("dat
 .tab-badge { font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 5px; background: var(--accent-soft); color: var(--accent); letter-spacing: .03em; }
 .tab-badge.final { background: var(--ok-soft); color: var(--ok); }
 .tab-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+/* The side panel's header is narrow, and while recording (Snap) or in a chat with a history (New chat) a
+   button joins the tabs. A button that does not fit next to them goes under them, and the tabs are never
+   squeezed: drawn over the button, they used to run into it. */
+.side-panel .panel-head { flex-wrap: wrap; row-gap: 6px; }
+.side-panel .tabs { flex: 1 0 auto; min-height: 34px; }
+.side-panel .panel-head > :not(.tabs) { margin-left: auto; }
 .tab-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .side-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
