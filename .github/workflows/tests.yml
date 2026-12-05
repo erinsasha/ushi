@@ -1,0 +1,38 @@
+name: Tests
+
+# Every pull request, and every push to master (a branch push would run the same tests twice:
+# once for the push and once for the pull request). The Node tests are their own step, so a failing
+# tooltip / i18n check is visible on its own (pytest runs them again, see tests/test_tooltips.py).
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"   # the tests need >= 3.10 (`datetime | None` annotations); the packaging pins 3.12.13
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # A small subset of requirements.txt: only what the tests import. The app's torch /
+      # easyocr / opencv / transformers are multi-GB and none of the tests need them, so
+      # requirements.txt is not used here; revisit if the tests start importing more of it.
+      # ffmpeg (preinstalled on the runner image) is needed by one test: it cuts a voice
+      # clip from a recording (tests/test_voicebank.py::test_clip_cut_from_...).
+      - name: Install test dependencies
+        run: |
+          uv venv .venv
+          uv pip install --python .venv/bin/python pytest numpy fastapi httpx scikit-learn
+      - name: Node tests (tooltip engine, i18n tips)
+        run: node --test tests/js/*.test.js
+      - name: Python tests
+        run: .venv/bin/python -m pytest -q -p no:cacheprovider
