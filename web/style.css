@@ -252,6 +252,12 @@ select.field { padding-right: 26px; appearance: none; background-image: url("dat
 .tab-badge { font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 5px; background: var(--accent-soft); color: var(--accent); letter-spacing: .03em; }
 .tab-badge.final { background: var(--ok-soft); color: var(--ok); }
 .tab-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+/* The side panel's header is narrow, and while recording (Snap) or in a chat with a history (New chat) a
+   button joins the tabs. A button that does not fit next to them goes under them, and the tabs are never
+   squeezed: drawn over the button, they used to run into it. */
+.side-panel .panel-head { flex-wrap: wrap; row-gap: 6px; }
+.side-panel .tabs { flex: 1 0 auto; min-height: 34px; }
+.side-panel .panel-head > :not(.tabs) { margin-left: auto; }
 .tab-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .side-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
@@ -473,12 +479,21 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
 .check-res { font-size: 12px; margin-left: 8px; }
 .check-res.ok { color: var(--ok); } .check-res.bad { color: var(--rec); }
 
-.lightbox { position: fixed; inset: 0; z-index: 70; background: rgba(5,6,8,.88); display: grid; grid-template-columns: minmax(0, 1fr) auto; animation: fade .15s; backdrop-filter: blur(6px); }
-.lightbox .lb-img { display: grid; place-items: center; padding: 30px; min-width: 0; }
+/* The row is the window's height, never more: an auto row would grow to the OCR text's height and
+   carry the picture out of the window (the text scrolls instead, see .lb-ocr). */
+.lightbox { position: fixed; inset: 0; z-index: 70; background: rgba(5,6,8,.88); display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); animation: fade .15s; backdrop-filter: blur(6px); }
+.lightbox .lb-img { position: relative; display: grid; place-items: center; padding: 30px; min-width: 0; }
 .lightbox img { max-width: 100%; max-height: calc(100vh - 60px); border-radius: 8px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
-.lightbox .lb-side { width: 340px; background: #111318; color: #c9d1d9; border-left: 1px solid #23272f; display: flex; flex-direction: column; }
-.lightbox .lb-head { padding: 14px 16px; border-bottom: 1px solid #23272f; display: flex; justify-content: space-between; align-items: center; }
+/* A picture that is not there yet (app.js waits a moment before it adds .loading): a spinner stands in its place. */
+.lightbox .lb-img.loading::before { content: ""; position: absolute; width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); border-top-color: #fff; animation: spin .8s linear infinite; }
+.lightbox .lb-side { width: 340px; background: #111318; color: #c9d1d9; border-left: 1px solid #23272f; display: flex; flex-direction: column; min-width: 0; }
+/* The panel is narrow: the title and the buttons go under one another when they do not fit on one line,
+   and a button that does not fit its row goes to the next one (buttons are never squeezed). */
+.lightbox .lb-head { padding: 14px 16px; border-bottom: 1px solid #23272f; display: flex; flex-wrap: wrap; gap: 8px 10px; justify-content: space-between; align-items: center; }
 .lightbox .lb-head b { color: #fff; }
+.lightbox .lb-title { min-width: 0; overflow-wrap: anywhere; }
+.lightbox .lb-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.lightbox .lb-btns > * { flex: none; }
 .lightbox .lb-ocr { padding: 12px 16px; overflow-y: auto; font: 12px/1.55 "SF Mono", ui-monospace, Menlo, monospace; white-space: pre-wrap; color: #9aa3af; flex: 1; }
 .lightbox .ghost-btn { background: #1a1d24; border-color: #2a2f37; color: #e6e9ee; }
 

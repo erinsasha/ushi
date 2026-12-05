@@ -273,6 +273,14 @@ $('#folderMenu').addEventListener('click', e => {
   selectFolder(b.dataset.f).catch(fail);
 });
 $('#folderBtn').onclick = e => { renderFolderMenu(); openMenu($('#folderMenu'), e.currentTarget); };
+// A crumb's name is cut with an ellipsis in a narrow window. Its tooltip (tooltip.js) shows its title
+// as the heading: so the title is the whole name, whatever of it is visible.
+for (const [btn, name] of [['#folderBtn', '#folderName'], ['#projectBtn', '#projectName'], ['#sessionBtn', '#sessionName']]) {
+  const el = $(name), b = $(btn);
+  const sync = () => { const t = el.textContent.replace(/^●\s*/, '').trim(); b.title = t && t !== '-' ? t : ''; };
+  new MutationObserver(sync).observe(el, { childList: true, subtree: true, characterData: true });
+  sync();
+}
 
 async function selectFolder(id) {
   if (id === st.folder) return;
@@ -1687,10 +1695,11 @@ async function openLightbox(path) {
   const shot = (st.session.screenshots || []).find(s => s.path === path) || { path, url: null, name: path.split('/').pop(), time: '' };
   const lb = $('#lightbox');
   lb.innerHTML = `<div class="lb-img">${shot.url ? `<img src="${esc(shot.url)}" alt="">` : ''}</div>
-    <div class="lb-side"><div class="lb-head"><div><b>${esc(shot.time)}</b> <span style="color:#6b7480;font-size:12px">${esc(shot.name)}</span></div>
-    <div style="display:flex;gap:6px"><button class="ghost-btn small" id="lbDel" title="Delete screenshot" data-tip="Click once to arm it, once more to delete. The file is kept in the trash folder.">${ICON.trash}</button><button class="ghost-btn small lb-desc" id="lbDesc" data-tip="${DESC_TIP}">${ICON.sparkle}Describe</button><button class="ghost-btn small" id="lbJump" data-tip="${LB_TIP.jump}">Find in transcript</button><button class="ghost-btn small" id="lbClose" data-tip="${LB_TIP.close}">Close</button></div></div>
+    <div class="lb-side"><div class="lb-head"><div class="lb-title"><b>${esc(shot.time)}</b> <span style="color:#6b7480;font-size:12px">${esc(shot.name)}</span></div>
+    <div class="lb-btns"><button class="ghost-btn small" id="lbDel" title="Delete screenshot" data-tip="Click once to arm it, once more to delete. The file is kept in the trash folder.">${ICON.trash}</button><button class="ghost-btn small lb-desc" id="lbDesc" data-tip="${DESC_TIP}">${ICON.sparkle}Describe</button><button class="ghost-btn small" id="lbJump" data-tip="${LB_TIP.jump}">Find in transcript</button><button class="ghost-btn small" id="lbClose" data-tip="${LB_TIP.close}">Close</button></div></div>
     <div class="lb-ocr" id="lbOcr">Loading OCR text…</div></div>`;
   lb.classList.remove('hidden');
+  lbLoading($('.lb-img', lb));
   lb.dataset.path = path;
   lb.refreshTexts = async () => { if (shot.url) $('#lbOcr').textContent = await imageTextsHtml(shot.url); };
   lightboxDescribe(path);
@@ -1712,6 +1721,18 @@ function lightboxDescribe(path) {
   b.onclick = async () => { const p = describeImage(path); sync(); await p; sync(); };
 }
 function closeLightbox() { $('#lightbox').classList.add('hidden'); }
+// A full-size picture (a frame is 3456×2010) is not there at once: while it arrives, its place is empty.
+// From LB_LOADING_MS on a spinner stands there, so that it is not taken for a missing picture; the
+// first picture that is there ends it. The card's thumbnail is the same file, so a picture opened from
+// a card is in the cache and never waits that long.
+const LB_LOADING_MS = 300;
+function lbLoading(box) {
+  const imgs = $$('img', box);
+  if (!imgs.length) return;
+  const timer = setTimeout(() => box.classList.add('loading'), LB_LOADING_MS);
+  const there = () => { clearTimeout(timer); box.classList.remove('loading'); };   // complete at once, or its load or error event
+  for (const img of imgs) { img.onload = img.onerror = there; if (img.complete) there(); }
+}
 
 // ── Auto frames ────────────────────────────────────────────────────────────
 // Scenes come from autoframes.py (live: 'frame' events; saved: frames/<sid>/scenes.json).
@@ -1869,10 +1890,11 @@ function openFrameLightbox(id) {
   ].filter(Boolean).join('\n');
   const urls = [s.url, s.last_url].filter(Boolean);
   lb.innerHTML = `<div class="lb-img${urls.length > 1 ? ' two' : ''}">${urls.map(u => `<img src="${esc(u)}" alt="">`).join('')}</div>
-    <div class="lb-side"><div class="lb-head"><div><b>${esc(hms(s.wall_start))}</b> <span style="color:#6b7480;font-size:12px">frame #${s.id}${s.last_url ? ' · first and last state' : ''}</span></div>
-    <div style="display:flex;gap:6px"><button class="ghost-btn small lb-desc" id="lbDesc" data-tip="${DESC_TIP}">${ICON.sparkle}Describe</button><button class="ghost-btn small" id="lbJump" data-tip="${LB_TIP.jump}">Find in transcript</button><button class="ghost-btn small" id="lbClose" data-tip="${LB_TIP.close}">Close</button></div></div>
+    <div class="lb-side"><div class="lb-head"><div class="lb-title"><b>${esc(hms(s.wall_start))}</b> <span style="color:#6b7480;font-size:12px">frame #${s.id}${s.last_url ? ' · first and last state' : ''}</span></div>
+    <div class="lb-btns"><button class="ghost-btn small lb-desc" id="lbDesc" data-tip="${DESC_TIP}">${ICON.sparkle}Describe</button><button class="ghost-btn small" id="lbJump" data-tip="${LB_TIP.jump}">Find in transcript</button><button class="ghost-btn small" id="lbClose" data-tip="${LB_TIP.close}">Close</button></div></div>
     <div class="lb-ocr" id="lbOcr">${esc(info)}</div></div>`;
   lb.classList.remove('hidden');
+  lbLoading($('.lb-img', lb));
   const shown = s.last_path || s.path;
   lb.dataset.path = shown;
   lb.refreshTexts = async () => { $('#lbOcr').textContent = await imageTextsHtml(s.last_url || s.url, info); };

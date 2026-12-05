@@ -2,7 +2,7 @@
 # Build "ushi.app" and a DMG for Apple Silicon Macs (macOS 14+):
 #   app/dist/ushi-<version>-arm64.dmg
 #
-#   packaging/build_app.sh                 # everything bundled, incl. all models (~4 GB DMG)
+#   packaging/build_app.sh                 # everything bundled, incl. all models (~3.3 GB DMG)
 #   MODELS=core packaging/build_app.sh     # without Whisper and Parakeet (downloaded on first use)
 #   MODELS=none packaging/build_app.sh     # only Silero VAD; each model is downloaded on first use (~1 GB DMG)
 #   REBUILD_PYTHON=1 packaging/build_app.sh
@@ -10,7 +10,8 @@
 #
 # Signing: with a "Developer ID Application" certificate in the keychain the app is
 # signed with it (and notarized when APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD and
-# APPLE_TEAM_ID are set). Otherwise with a self-signed code signing certificate
+# APPLE_TEAM_ID are set; then the disk image is signed and notarized as well). Otherwise
+# with a self-signed code signing certificate
 # (MAC_SIGN_IDENTITY, default "ushi signing"; Keychain Access → Certificate Assistant →
 # Create a Certificate → Code Signing; it doesn't have to be trusted): the first launch
 # needs Open Anyway as with ad hoc, but every build carries the same identity, so
@@ -68,8 +69,15 @@ cd app
 npm install --no-audit --no-fund
 
 EXTRA=()
+NOTARIZE=0
 if security find-identity -v -p codesigning 2>/dev/null | grep -q "Developer ID Application"; then
   echo "Signing with Developer ID"
+  # The disk image is signed only when it is notarized right after (step 6): electron-builder signs
+  # it (dmg.sign), but never notarizes it, and a signature without notarization is of no use.
+  if [[ -n "${APPLE_ID:-}" && -n "${APPLE_APP_SPECIFIC_PASSWORD:-}" && -n "${APPLE_TEAM_ID:-}" ]]; then
+    NOTARIZE=1
+    EXTRA+=(-c.dmg.sign=true)
+  fi
 else
   # signed in app/build/after-pack.js with codesign (electron-builder only takes trusted certificates)
   export VOICE_REC_ADHOC=1
@@ -89,4 +97,20 @@ rm -rf "dist/$OUTDIR" 2>/dev/null || { sleep 3; rm -rf "dist/$OUTDIR"; }   # Spo
 # being copied (4+ GB); build/app-python and build/models are recreated by every build
 USE_HARD_LINKS=true npx electron-builder --mac dmg "--$ARCH" -c.mac.target=dmg --publish never ${EXTRA[@]+"${EXTRA[@]}"} \
   "-c.dmg.artifactName=\${productName}-\${version}-\${arch}$SUFFIX.\${ext}"
-ls -lh dist/*.dmg
+DMG="dist/ushi-$(node -p "require('./package.json').version")-$ARCH$SUFFIX.dmg"
+ls -lh "$DMG"
+
+# 6. The disk image. electron-builder has signed it (dmg.sign above) and notarized the app inside,
+# but not the image: that is a second submission, as long as the app's (the image is uploaded whole).
+if [[ "$NOTARIZE" == 1 ]]; then
+  if ! codesign --verify "$DMG" 2>/dev/null; then
+    echo "$DMG is not signed: electron-builder did not apply -c.dmg.sign=true" >&2
+    exit 1
+  fi
+  echo "Notarizing $DMG"
+  xcrun notarytool submit "$DMG" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD" --wait
+  xcrun stapler staple "$DMG"
+  spctl --assess --type open --context context:primary-signature -vv "$DMG"
+else
+  echo "The disk image is not notarized (needs a Developer ID and APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID)"
+fi
