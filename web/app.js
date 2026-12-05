@@ -512,8 +512,8 @@ function renderControlStrip() {
     return;
   }
   if (r.state === 'error' && !st.starting) {
-    el.innerHTML = `<div><div class="error-text">${esc(r.error || 'Recognizer error')}</div><div class="state-sub mono" style="white-space:pre-wrap;max-height:3.2em;overflow:hidden">${esc((r.detail || '').split('\n').slice(-2).join('\n'))}</div></div>
-      <div class="spacer"></div><button class="ghost-btn" id="showConsole" data-tip="Opens the recognizer's console with the full error message.">Show console</button><button class="ghost-btn" id="dismissErr" data-tip="Closes this message and brings the Start button back. The error stays in the console.">Dismiss</button>`;
+    el.innerHTML = `<div class="ctl-text"><div class="error-text">${esc(r.error || 'Recognizer error')}</div><div class="state-sub mono" style="white-space:pre-wrap;max-height:3.2em;overflow:hidden">${esc((r.detail || '').split('\n').slice(-2).join('\n'))}</div></div>
+      <div class="ctl-actions"><button class="ghost-btn" id="showConsole" data-tip="Opens the recognizer's console with the full error message.">Show console</button><button class="ghost-btn" id="dismissErr" data-tip="Closes this message and brings the Start button back. The error stays in the console.">Dismiss</button></div>`;
     $('#showConsole').onclick = toggleConsole;
     $('#dismissErr').onclick = () => { st.recorder = { state: 'idle' }; renderControl(); };
     return;
@@ -521,9 +521,9 @@ function renderControlStrip() {
   if (r.state === 'ready' && !st.starting) {
     el.innerHTML = `
       <button class="rec-btn" id="recBtn" data-tip="${START_TIP_OF(s.source)}"><span class="dot"></span>Start recording</button>
-      <div><div class="state-title">Ready to record</div>
+      <div class="ctl-text"><div class="state-title">Ready to record</div>
         <div class="state-sub">Models are loaded · recording starts when you press Start</div></div>
-      <div class="spacer"></div><button class="ghost-btn" id="cancelReady" data-tip="Unloads the recognizer again; nothing is recorded.">Cancel</button>`;
+      <div class="ctl-actions"><button class="ghost-btn" id="cancelReady" data-tip="Unloads the recognizer again; nothing is recorded.">Cancel</button></div>`;
     $('#recBtn').onclick = startRecording;
     $('#cancelReady').onclick = cancelReady;
     return;
@@ -531,7 +531,7 @@ function renderControlStrip() {
   if (st.starting || r.state === 'loading') {
     el.innerHTML = `
       <button class="rec-btn busy" disabled data-tip="The recognizer is starting. The first start can take a minute: its models are being loaded."><span class="spin-w"></span>Starting recording…</button>
-      <div><div class="state-title">Preparing the recognizer</div>
+      <div class="ctl-text"><div class="state-title">Preparing the recognizer</div>
         <div class="state-sub">${esc(r.state === 'loading' && r.detail ? r.detail : 'Launching…')} · the first start can take a minute</div></div>`;
     return;
   }
@@ -539,31 +539,36 @@ function renderControlStrip() {
     el.innerHTML = `
       <button class="stop-btn busy" disabled data-tip="${r.listening_at ? r.stop_now ? 'Finishing without the phrases still queued and the rest of the frames: what is transcribed so far is kept, and the session is saved.' : r.state === 'finalizing' ? 'The session is being finished and saved; what is being done right now is written under the heading.' : 'The phrases still queued are being transcribed; the session is saved when it ends.' : 'Stopping the recognizer. Nothing was recorded, so there is no session to save.'}"><span class="spin-w dark"></span>Stopping…</button>
       ${r.stop_now ? '' : `<button class="ghost-btn" id="stopNowBtn" title="Stop now" data-tip="Do not wait for the phrases still queued, the rest of the frames and their text: keep what is transcribed so far and save.">Stop now</button>`}
-      <div><div class="state-title">${r.stop_now ? 'Stopping now' : r.state === 'stopping' ? 'Finishing the last phrase' : 'Finalizing session'}</div>
+      <div class="ctl-text"><div class="state-title">${r.stop_now ? 'Stopping now' : r.state === 'stopping' ? 'Finishing the last phrase' : 'Finalizing session'}</div>
         <div class="state-sub">${esc(r.detail || 'Transcribing the remaining speech')}${r.diarization ? ' · then speakers are assigned' : ''}</div></div>
-      <div class="spacer"></div><div class="state-sub">${esc(r.project)} · ${esc(sidLabel(r.sid))}</div>`;
+      <div class="ctl-actions"><div class="state-sub">${esc(r.project)} · ${esc(sidLabel(r.sid))}</div></div>`;
     if ($('#stopNowBtn')) $('#stopNowBtn').onclick = stopNow;
     return;
   }
   // listening
   const isFile = isFileKind(r.source), isVideo = isFile && r.source !== 'file';
   el.innerHTML = `
-    <button class="stop-btn" id="recBtn" title="Stop (same as Ctrl+C)" data-tip="Ends the recording. The phrases still queued are transcribed, then the session is saved."><span class="sq"></span>${isFile ? 'Stop' : 'Stop recording'}</button>
-    <button class="ghost-btn mute-btn${r.muted ? ' on' : ''}" id="muteBtn" title="${r.muted ? 'Resume' : 'Pause'}" data-tip="${r.muted ? RESUME_TIP[r.source === 'video-rt' ? 'video-rt' : isFile ? 'file' : 'live'][r.auto_frames ? 1 : 0] : PAUSE_TIP[isFile && r.source !== 'video-rt' ? 'file' : 'live'][r.auto_frames ? 1 : 0]}">${r.muted ? ICON.play + 'Resume' : ICON.pause + 'Pause'}</button>
-    <div class="rec-state" data-tip="${isFileKind(r.source) ? 'Time since the run started.' : 'Recording time. After the slash: the Auto-stop limit.'}"><span class="rec-pill${r.muted ? ' paused' : ''}"><span class="dot"></span>${r.muted ? 'PAUSED' : 'REC'}</span><span class="timer mono" id="timer">0:00</span></div>
+    <div class="ctl-transport">
+      <button class="stop-btn" id="recBtn" title="Stop (same as Ctrl+C)" data-tip="Ends the recording. The phrases still queued are transcribed, then the session is saved."><span class="sq"></span>${isFile ? 'Stop' : 'Stop recording'}</button>
+      <button class="ghost-btn mute-btn${r.muted ? ' on' : ''}" id="muteBtn" title="${r.muted ? 'Resume' : 'Pause'}" data-tip="${r.muted ? RESUME_TIP[r.source === 'video-rt' ? 'video-rt' : isFile ? 'file' : 'live'][r.auto_frames ? 1 : 0] : PAUSE_TIP[isFile && r.source !== 'video-rt' ? 'file' : 'live'][r.auto_frames ? 1 : 0]}">${r.muted ? ICON.play + 'Resume' : ICON.pause + 'Pause'}</button>
+      <div class="rec-state" data-tip="${isFileKind(r.source) ? 'Time since the run started.' : 'Recording time. After the slash: the Auto-stop limit.'}"><span class="rec-pill${r.muted ? ' paused' : ''}"><span class="dot"></span>${r.muted ? 'PAUSED' : 'REC'}</span><span class="timer mono" id="timer">0:00</span></div>
+    </div>
     <canvas class="meter" id="meter" width="336" height="68" data-tip="How loud the sound is. Green while speech is detected."></canvas>
     <div class="pipe-status" id="pipeStatus" data-tip="What the recognizer is doing: the speech collected so far, and the chunks being transcribed with their progress."></div>
-    ${pauseControl(st.pipeline.pause || s.pause || 1.5)}
-    ${isFile ? '' : minutesControl(r.minutes || s.minutes || 180)}
-    ${r.engine && r.engine !== 'whisper' ? `<span class="chip" title="Engine" data-tip="The model that turned the speech into text.">${esc(ENGINES[r.engine]?.short || r.engine)}</span>` : ''}
-    ${(r.extra_engines || []).length ? `<span class="chip" title="Also recognized by" data-tip="These engines recognized the same speech too; Beautify compares the transcripts and keeps the better wording.">+${esc(r.extra_engines.map(x => ENGINES[x]?.short || x).join(' +'))}</span>` : ''}
-    ${r.lang ? `<span class="chip" title="Language" data-tip="The language the recognizer heard the speech in.">${esc(r.lang.toUpperCase())}</span>` : ''}
-    ${r.diarization ? '<span class="chip" title="Speakers" data-tip="The voices are told apart while recording: Speaker 1, Speaker 2… They are named by voice once the recording is over.">SPEAKERS</span>' : ''}
-    ${sourceChip(r)}
-    <div class="spacer"></div>
-    ${!mine ? `<span class="state-sub">Recording in <b>${esc(r.project)}</b></span>` : ''}
-    ${isFile && !isVideo ? '' : `<button class="ghost-btn auto-btn${r.auto_frames ? ' on' : ''}" id="autoBtn" title="${r.auto_frames ? 'Stop auto frames' : 'Auto frames'}" data-tip="${isVideo ? 'Every second a frame of the video is taken in full resolution; ' : 'Every second the screen is captured; '}only the frames that show something new are kept, and go into the transcript at their time.&#10;The number counts the scenes so far."><span class="auto-dot"></span>Auto${r.auto_frames && r.frame_stats && r.frame_stats.scenes != null ? ` · ${r.frame_stats.scenes}` : ''}</button>`}
-    ${isFile && r.source !== 'video-rt' ? '' : `<button class="ghost-btn" id="snapBtn" title="${r.source === 'video-rt' ? SNAP_TITLE['video-rt'] : SNAP_TITLE.mic}" data-tip="${r.source === 'video-rt' ? SNAP_TIP['video-rt'] : SNAP_TIP.mic}">${ICON.camera}Snap</button>`}`;
+    <div class="ctl-options">
+      ${pauseControl(st.pipeline.pause || s.pause || 1.5)}
+      ${isFile ? '' : minutesControl(r.minutes || s.minutes || 180)}
+      ${r.engine && r.engine !== 'whisper' ? `<span class="chip" title="Engine" data-tip="The model that turned the speech into text.">${esc(ENGINES[r.engine]?.short || r.engine)}</span>` : ''}
+      ${(r.extra_engines || []).length ? `<span class="chip" title="Also recognized by" data-tip="These engines recognized the same speech too; Beautify compares the transcripts and keeps the better wording.">+${esc(r.extra_engines.map(x => ENGINES[x]?.short || x).join(' +'))}</span>` : ''}
+      ${r.lang ? `<span class="chip" title="Language" data-tip="The language the recognizer heard the speech in.">${esc(r.lang.toUpperCase())}</span>` : ''}
+      ${r.diarization ? '<span class="chip" title="Speakers" data-tip="The voices are told apart while recording: Speaker 1, Speaker 2… They are named by voice once the recording is over.">SPEAKERS</span>' : ''}
+      ${sourceChip(r)}
+    </div>
+    ${!mine || r.source !== 'file' ? `<div class="ctl-actions">
+      ${!mine ? `<span class="state-sub">Recording in <b>${esc(r.project)}</b></span>` : ''}
+      ${isFile && !isVideo ? '' : `<button class="ghost-btn auto-btn${r.auto_frames ? ' on' : ''}" id="autoBtn" title="${r.auto_frames ? 'Stop auto frames' : 'Auto frames'}" data-tip="${isVideo ? 'Every second a frame of the video is taken in full resolution; ' : 'Every second the screen is captured; '}only the frames that show something new are kept, and go into the transcript at their time.&#10;The number counts the scenes so far."><span class="auto-dot"></span>Auto${r.auto_frames && r.frame_stats && r.frame_stats.scenes != null ? ` · ${r.frame_stats.scenes}` : ''}</button>`}
+      ${isFile && r.source !== 'video-rt' ? '' : `<button class="ghost-btn" id="snapBtn" title="${r.source === 'video-rt' ? SNAP_TITLE['video-rt'] : SNAP_TITLE.mic}" data-tip="${r.source === 'video-rt' ? SNAP_TIP['video-rt'] : SNAP_TIP.mic}">${ICON.camera}Snap</button>`}
+    </div>` : ''}`;
   $('#recBtn').onclick = stopRecording;
   $('#muteBtn').onclick = toggleMute;
   const ab = $('#autoBtn'); if (ab) ab.onclick = toggleAutoFrames;
@@ -948,7 +953,7 @@ function renderPipeline() {
     const l1 = st.recorder.muted
       ? `<span class="a-dot paused"></span><b>Paused</b><span class="pl-sub">${isFile ? 'reading the file is on hold' : `${(st.recorder.source || 'mic') === 'mic' ? 'microphone' : 'audio'} muted`} · session continues</span>`
       : speaking
-      ? `<span class="a-dot speech"></span><b>Speech ${fmtSec(pl.speech)}</b><span class="pl-sub">${isFile ? 'in the file' : 'recording'} · sent after a ${(pl.pause || 1.5).toFixed(1)} s pause${isFile ? '' : ' · <button class="link-btn cut-btn" title="Cut" data-tip="End this phrase now and send it to the recognizer, without waiting for the pause.">Cut</button>'}</span>`
+      ? `<span class="a-dot speech"></span><b>Speech ${fmtSec(pl.speech)}</b><span class="pl-sub">${isFile ? 'in the file' : 'recording'} · sent after a ${(pl.pause || 1.5).toFixed(1)} s pause</span>${isFile ? '' : '<button class="link-btn cut-btn" title="Cut" data-tip="End this phrase now and send it to the recognizer, without waiting for the pause.">Cut</button>'}`
       : `<span class="a-dot"></span><b>${isFile ? 'Reading the file' : 'Listening'}</b><span class="pl-sub">waiting for speech</span>`;
     let l2, pct = null;
     if (pl.current) {

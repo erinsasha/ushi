@@ -139,7 +139,7 @@ a.mi { color: inherit; text-decoration: none; }
 
 /* ── Control strip ────────────────────────────────────────────────────────── */
 .control {
-  display: flex; align-items: center; gap: 18px; padding: 12px 18px; min-height: 66px;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; padding: 12px 18px; min-height: 66px;
   border-bottom: 1px solid var(--line); background: var(--panel);
 }
 .rec-btn {
@@ -214,6 +214,29 @@ select.field { padding-right: 26px; appearance: none; background-image: url("dat
 .state-title { font-weight: 600; }
 .state-sub { color: var(--muted); font-size: 13px; }
 .error-text { color: var(--rec); font-weight: 560; }
+
+/* ── Control strip wrapping (desktop window goes down to 900px) ─────────── */
+/* The strip wraps at every width: a group that does not fit on its line (transport,
+   meter, pipeline, options, actions) moves to the next line and the strip grows in
+   height. Controls are never squeezed - only labels and status text wrap or shrink. */
+.control > * { min-width: 0; }
+.control > button, .control .meter { flex: none; }
+/* An option wider than its line (Source + a file select, phone widths) wraps inside instead of squeezing the selects. */
+.control .opt-group > .opt { min-width: 0; flex-wrap: wrap; }
+.control .opt > .seg { flex: none; }
+/* Under ~440px of room next to the Start block (windows narrower than ~700px) the options drop below it as a whole. */
+.control .opt-group { flex: 1 1 440px; }
+.control select.field { max-width: 100%; }
+.control #appSel, .control #fileSel { max-width: 240px; min-width: 0; }   /* app and file names can be long: these give way, fixed labels never do */
+.control .timer { white-space: nowrap; }
+.control .pipe-status { flex: 1 1 260px; }
+.control .pl-line > .link-btn { flex: none; white-space: nowrap; }
+.control .ctl-text { overflow-wrap: anywhere; }
+.ctl-transport, .ctl-options, .ctl-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; min-width: 0; }
+.ctl-transport > *, .ctl-options > * { flex: none; }
+.ctl-actions { justify-content: flex-end; margin-left: auto; overflow-wrap: anywhere; }
+.ctl-actions > * { min-width: 0; }
+.ctl-actions button { flex: none; }
 
 /* ── Workspace ────────────────────────────────────────────────────────────── */
 .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 14px; padding: 14px; min-height: 0; }
@@ -496,6 +519,14 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
   .shot-card { grid-template-columns: 92px minmax(0, 1fr); }
   .thumb { width: 92px; }
   .hotkeys { display: none; }
+  /* The control strip is tight here: narrower gaps, and the hint under the Start button
+     wraps so that the options keep the first line. */
+  .control { gap: 10px 14px; }
+  .ctl-transport, .ctl-options, .ctl-actions { gap: 10px 14px; }
+  .control .opt { gap: 6px; }
+  .control .field.num { width: 54px; padding: 0 4px; }
+  .control .seg button { padding: 4px 8px; }
+  .control .rec-hint { max-width: 200px; white-space: normal; }
 }
 @media (max-width: 820px) {
   body { overflow: auto; }
@@ -506,7 +537,8 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
   .topbar { flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
   .crumbs { order: 3; flex-basis: 100%; }
   .capture-kind { display: none; }
-  .control { flex-wrap: wrap; padding: 12px; gap: 12px; }
+  .control { padding: 12px; gap: 10px 12px; }
+  .ctl-transport, .ctl-options, .ctl-actions { gap: 10px 12px; }
   .meter { width: 110px; }
   .b-status .s2 { display: none; }
   .popover { width: calc(100vw - 24px); }
