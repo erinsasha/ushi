@@ -241,9 +241,14 @@ select.field { padding-right: 26px; appearance: none; background-image: url("dat
 /* ── Workspace ────────────────────────────────────────────────────────────── */
 .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 14px; padding: 14px; min-height: 0; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; box-shadow: var(--shadow); }
-.panel-head { display: flex; align-items: center; gap: 10px; padding: 8px 10px 0 12px; border-bottom: 1px solid var(--line); min-height: 50px; }
-.tabs { display: flex; gap: 2px; align-self: stretch; flex: 1; min-width: 0; }
-.tab { position: relative; display: flex; align-items: center; gap: 7px; padding: 0 12px; color: var(--muted); font-weight: 560; white-space: nowrap; }
+/* A panel's header is a row of tabs, with a control after them on some (Beautify; Snap, New chat, the
+   notes' state). The tabs are items of the header itself (the .tabs box takes no room): what does not
+   fit its row - a tab, or the control after the tabs - goes to the next one, and the header grows in
+   height. The tabs are never squeezed: they used to shrink below their labels and be drawn under the
+   control next to them, or be cut off at the edge of the panel. */
+.panel-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 2px; padding: 8px 10px 0 12px; border-bottom: 1px solid var(--line); min-height: 50px; }
+.tabs { display: contents; }
+.tab { position: relative; display: flex; align-items: center; gap: 7px; padding: 0 12px; color: var(--muted); font-weight: 560; white-space: nowrap; align-self: stretch; min-height: 34px; }
 .tab:hover { color: var(--ink); }
 .tab.active { color: var(--ink); }
 .tab.active::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--ink); }
@@ -252,12 +257,14 @@ select.field { padding-right: 26px; appearance: none; background-image: url("dat
 .tab-badge { font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 5px; background: var(--accent-soft); color: var(--accent); letter-spacing: .03em; }
 .tab-badge.final { background: var(--ok-soft); color: var(--ok); }
 .tab-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-/* The side panel's header is narrow, and while recording (Snap) or in a chat with a history (New chat) a
-   button joins the tabs. A button that does not fit next to them goes under them, and the tabs are never
-   squeezed: drawn over the button, they used to run into it. */
-.side-panel .panel-head { flex-wrap: wrap; row-gap: 6px; }
-.side-panel .tabs { flex: 1 0 auto; min-height: 34px; }
-.side-panel .panel-head > :not(.tabs) { margin-left: auto; }
+/* .tabs takes no room in layout only (display: contents): in the document the tabs are still its children. */
+.tabs > .tab:last-child { margin-right: 8px; }   /* with the gap, 10 px to what follows the tabs on their row */
+.panel-head > :not(.tabs) { margin-left: auto; }       /* the control after the tabs stands at the right: on their row, or under them */
+/* The side panel's header is narrow. With the main panel's padding, its four tabs with their counts (128
+   screenshots, 46 frames, 12 notes) are wider than it in English too, and the last was cut at the edge of
+   the panel: with this one they keep one row. In Russian they take two rows as soon as the tabs carry counts. */
+.side-panel .tab { padding: 0 8px; }
+.side-panel .tab.active::after { left: 6px; right: 6px; }
 .tab-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .side-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
