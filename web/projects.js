@@ -525,7 +525,7 @@ function renderVoices() {
     <label class="pv-chk pv-trust" data-tip="Off: names that Beautify works out from the content are offered on the speakers, and teach the bank when you press Confirm all — or when the speech or a Who said it note says the same. On: they teach the bank right away."><input type="checkbox" id="vTrustBeautify" ${v.learn_beautify ? 'checked' : ''}> Learn from Beautify's speaker names without asking</label>
     ${voicesJobLine(v.job)}
     ${ev ? `<div class="pf-job ok"><div class="pf-job-main"><b>Quality</b> · ${ev.trials ? `${Math.round(100 * (ev.top1 || 0))}% of ${ev.trials} known voices recognized in meetings left out` : 'no confirmed meetings to test on yet'}${ev.sure_recall != null ? ` · ${Math.round(100 * ev.sure_recall)}% named with confidence` : ''}
-      ${ev.calibration ? `<div class="pf-err">Thresholds tuned: sure ≥ ${ev.calibration.sure.toFixed(2)}, maybe ≥ ${ev.calibration.maybe.toFixed(2)}</div>` : `<div class="pf-err">${esc(ev.note || '')}</div>`}</div></div>` : ''}
+      ${ev.calibration ? `<div class="pf-err">Suggested thresholds (only shown, not saved): sure ≥ ${ev.calibration.sure.toFixed(2)}, maybe ≥ ${ev.calibration.maybe.toFixed(2)}</div>` : `<div class="pf-err">${esc(ev.note || '')}</div>`}</div></div>` : ''}
     ${bankBlock(v.project, 'project')}
     ${bankBlock(v.personal, 'personal')}
     <div class="pv-foot pf-muted">Thresholds: sure ≥ ${(cal.sure ?? 0.55).toFixed(2)}${cal.trials ? ` (tuned on ${cal.trials} tests)` : ' (defaults)'} · <span class="mono" data-no-i18n>${esc(v.project.path)}</span></div>
