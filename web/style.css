@@ -74,8 +74,13 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .app > * { min-width: 0; }
 
 /* ── Top bar ──────────────────────────────────────────────────────────────── */
+/* The crumbs are as wide as their three names whole. Next to the brand and to the buttons of the bar that
+   fits only in a wide window. Where it does not, the buttons stay with the brand and the crumbs take a row
+   of their own under both (app.js sets the class from the layout), and the bar grows in height: before, the
+   names were cut to a few letters, and in a window of 900 px only the labels were left, running into one
+   another. A name is cut with an ellipsis only where the three together are wider than the bar. */
 .topbar {
-  display: flex; align-items: center; gap: 18px; padding: 10px 18px;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 18px; padding: 10px 18px;
   border-bottom: 1px solid var(--line); background: var(--panel);
 }
 .brand { display: flex; align-items: center; gap: 9px; flex: none; }
@@ -83,21 +88,28 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 @font-face { font-family: 'Fredoka ushi'; font-weight: 600; src: url('/static/img/fredoka-ushi.woff') format('woff'); }
 .logo { width: 30px; height: 30px; border-radius: 50%; background: #fcfaf7; box-shadow: 0 0 0 1px var(--line); }
 .brand-name { font-family: 'Fredoka ushi', Nunito, 'Avenir Next', -apple-system, 'Segoe UI', sans-serif; font-weight: 600; font-size: 21px; letter-spacing: -.02em; line-height: 1; }
-.crumbs { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1; }
+.crumbs { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1 1 auto; }
 .crumb {
   display: flex; align-items: baseline; gap: 7px; padding: 6px 10px; border-radius: 8px; min-width: 0;
   transition: background .15s;
 }
 .crumb:hover, .crumb.open { background: var(--panel-2); }
 .crumb-label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); font-weight: 600; }
-.crumb-value { font-weight: 560; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+/* No limit on a name's width (it was 260 px): a name is as wide as its row allows, and is cut only there. */
+.crumb-value { font-weight: 560; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .crumb .chev { width: 12px; height: 12px; fill: none; stroke: var(--faint); stroke-width: 1.8; align-self: center; }
 .crumb-sep { color: var(--line-strong); }
 .crumb-edit { width: 26px; height: 26px; border-radius: 7px; margin-left: -2px; }
 .crumb-edit .ico { width: 14px; height: 14px; }
 a.mi { color: inherit; text-decoration: none; }
 .menu .mi .tick .ico { width: 13px; height: 13px; vertical-align: -2px; }
-.top-actions { display: flex; align-items: center; gap: 6px; }
+/* flex: none: the buttons are never squeezed, and as a whole they go under the brand where the bar is
+   too narrow for both (a phone). margin-left: at the right edge of their row, the crumbs' or their own. */
+.top-actions { display: flex; align-items: center; gap: 6px; flex: none; margin-left: auto; }
+/* The crumbs on a row of their own (when they do not fit the row of the brand and the buttons; app.js sets
+   the class). By the wrapping alone the crumbs would go under the brand and the buttons under the crumbs
+   where the names are long: the buttons of the window would change their row from one name to another. */
+.topbar.crumbs-own-row .crumbs { order: 3; }
 .capture-btn {
   display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px 0 10px; border-radius: 9px;
   border: 1px solid var(--line); background: var(--panel-2); max-width: 340px; transition: border-color .15s, background .15s;
@@ -172,8 +184,12 @@ a.mi { color: inherit; text-decoration: none; }
 .field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .field.num { width: 66px; text-align: right; }
 select.field { padding-right: 26px; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%238b93a1' stroke-width='1.8'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 7px center; background-size: 12px; }
-.switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
-.switch input { display: none; }
+/* The checkbox is what Tab lands on, and what a screen reader speaks of (the tooltip of a switch describes
+   it there, see tooltip.js): it stays in the page over its knob, transparent. display: none took it out of
+   the tab order, so a switch could not be reached with the keyboard at all. */
+.switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; position: relative; }
+.switch input { position: absolute; width: 30px; height: 18px; margin: 0; opacity: 0; cursor: inherit; }
+.switch input:focus-visible + .knob { outline: 2px solid var(--accent); outline-offset: 2px; }
 .switch .knob { width: 30px; height: 18px; border-radius: 10px; background: var(--line-strong); position: relative; transition: background .2s; flex: none; }
 .switch .knob::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
 .switch input:checked + .knob { background: var(--accent); }
@@ -241,9 +257,14 @@ select.field { padding-right: 26px; appearance: none; background-image: url("dat
 /* ── Workspace ────────────────────────────────────────────────────────────── */
 .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 14px; padding: 14px; min-height: 0; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; box-shadow: var(--shadow); }
-.panel-head { display: flex; align-items: center; gap: 10px; padding: 8px 10px 0 12px; border-bottom: 1px solid var(--line); min-height: 50px; }
-.tabs { display: flex; gap: 2px; align-self: stretch; flex: 1; min-width: 0; }
-.tab { position: relative; display: flex; align-items: center; gap: 7px; padding: 0 12px; color: var(--muted); font-weight: 560; white-space: nowrap; }
+/* A panel's header is a row of tabs, with a control after them on some (Beautify; Snap, New chat, the
+   notes' state). The tabs are items of the header itself (the .tabs box takes no room): what does not
+   fit its row - a tab, or the control after the tabs - goes to the next one, and the header grows in
+   height. The tabs are never squeezed: they used to shrink below their labels and be drawn under the
+   control next to them, or be cut off at the edge of the panel. */
+.panel-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 2px; padding: 8px 10px 0 12px; border-bottom: 1px solid var(--line); min-height: 50px; }
+.tabs { display: contents; }
+.tab { position: relative; display: flex; align-items: center; gap: 7px; padding: 0 12px; color: var(--muted); font-weight: 560; white-space: nowrap; align-self: stretch; min-height: 34px; }
 .tab:hover { color: var(--ink); }
 .tab.active { color: var(--ink); }
 .tab.active::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--ink); }
@@ -252,12 +273,14 @@ select.field { padding-right: 26px; appearance: none; background-image: url("dat
 .tab-badge { font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 5px; background: var(--accent-soft); color: var(--accent); letter-spacing: .03em; }
 .tab-badge.final { background: var(--ok-soft); color: var(--ok); }
 .tab-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-/* The side panel's header is narrow, and while recording (Snap) or in a chat with a history (New chat) a
-   button joins the tabs. A button that does not fit next to them goes under them, and the tabs are never
-   squeezed: drawn over the button, they used to run into it. */
-.side-panel .panel-head { flex-wrap: wrap; row-gap: 6px; }
-.side-panel .tabs { flex: 1 0 auto; min-height: 34px; }
-.side-panel .panel-head > :not(.tabs) { margin-left: auto; }
+/* .tabs takes no room in layout only (display: contents): in the document the tabs are still its children. */
+.tabs > .tab:last-child { margin-right: 8px; }   /* with the gap, 10 px to what follows the tabs on their row */
+.panel-head > :not(.tabs) { margin-left: auto; }       /* the control after the tabs stands at the right: on their row, or under them */
+/* The side panel's header is narrow. With the main panel's padding, its four tabs with their counts (128
+   screenshots, 46 frames, 12 notes) are wider than it in English too, and the last was cut at the edge of
+   the panel: with this one they keep one row. In Russian they take two rows as soon as the tabs carry counts. */
+.side-panel .tab { padding: 0 8px; }
+.side-panel .tab.active::after { left: 6px; right: 6px; }
 .tab-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .side-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
@@ -551,6 +574,12 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
   .side-panel { height: 60vh; }
   .topbar { flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
   .crumbs { order: 3; flex-basis: 100%; }
+  /* A phone's bar is narrower than the buttons, and than the crumbs with their names whole: each group
+     wraps inside itself (before, the last button was cut off, and the names were squeezed to nothing). */
+  .top-actions { flex: 1 1 0; flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
+  .crumbs { flex-wrap: wrap; row-gap: 4px; }
+  /* A crumb goes to a line of its own rather than be squeezed next to another; one wider than the screen is cut. */
+  .crumb { flex: none; max-width: 100%; }
   .capture-kind { display: none; }
   .control { padding: 12px; gap: 10px 12px; }
   .ctl-transport, .ctl-options, .ctl-actions { gap: 10px 12px; }

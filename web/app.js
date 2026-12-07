@@ -281,6 +281,26 @@ for (const [btn, name] of [['#folderBtn', '#folderName'], ['#projectBtn', '#proj
   new MutationObserver(sync).observe(el, { childList: true, subtree: true, characterData: true });
   sync();
 }
+// The crumbs are as wide as their three names whole, and in many a window they do not fit one row with the
+// brand and the buttons. Then the buttons stay with the brand, and the crumbs take a row under both (the
+// class is a rule of style.css): by the wrapping alone the buttons went from the brand's row to under the
+// crumbs as soon as the names grew long. The class follows the layout itself: the bar is measured without it.
+// Not a ResizeObserver on the bar: the class changes the bar's height, and an observer that changes the size
+// of what it observes is reported as a loop ("ResizeObserver loop completed with undelivered notifications").
+const topbar = $('.topbar'), crumbs = $('.crumbs');
+function placeCrumbs() {
+  topbar.classList.remove('crumbs-own-row');
+  const top = $('.brand').offsetTop;
+  const wraps = el => Math.abs(el.offsetTop - top) > 10;   // not on the brand's row
+  topbar.classList.toggle('crumbs-own-row', wraps(crumbs) || wraps($('.top-actions')));
+}
+window.addEventListener('resize', placeCrumbs);
+// A name of the crumbs or a label of the buttons changes (another transcript, another capture kind)
+new MutationObserver(placeCrumbs).observe(topbar, { childList: true, subtree: true, characterData: true });
+// The brand's own face loads after the first layout, and its width counts: whenever that is done
+document.fonts.ready.then(placeCrumbs);
+document.fonts.addEventListener('loadingdone', placeCrumbs);
+placeCrumbs();
 
 async function selectFolder(id) {
   if (id === st.folder) return;

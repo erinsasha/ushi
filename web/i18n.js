@@ -156,6 +156,8 @@
         'Extraction prompt…': 'Промпт извлечения…',
         'Extract facts': 'Извлечь факты',
         'Re-extract': 'Извлечь заново',
+        'Every transcript is extracted already. Re-extract one to do it again.': 'Все транскрипты уже извлечены. Чтобы повторить, извлеките один заново.',
+        'Give the file a name': 'Укажите имя файла',
         'Project notes': 'Заметки проекта',
         'Facts': 'Факты',
         'File': 'Файл',
@@ -444,6 +446,9 @@
         'covers': 'охватывает',
         'Copy saved in the transcript\'s docs/ folder': 'Копия, сохранённая в папке docs/ транскрипта',
         'docs/ copy': 'копия в docs/',
+        'Log': 'Лог',
+        'Prompt': 'Промпт',
+        '⚠ incomplete': '⚠ неполная',
 
         // ── Chat ──
         'Something went wrong': 'Что-то пошло не так',
@@ -500,6 +505,9 @@
         'Could not capture the screen: allow Screen Recording for this app (System Settings → Privacy & Security → Screen Recording), then press Refresh preview.':
           'Не удалось снять экран: разрешите этому приложению запись экрана (Системные настройки → Конфиденциальность и безопасность → Запись экрана), затем нажмите «Обновить предпросмотр».',
         'manual': 'вручную',
+        // how the video crop was found (video_detect.py), shown after the crop's size
+        'border': 'по рамке',
+        'activity': 'по движению',
 
         // ── Settings ──
         'AI for Beautify and chat': 'ИИ для оформления и чата',
@@ -537,6 +545,7 @@
         'Runs on this computer': 'Работает на этом компьютере',
         'no key': 'без ключа',
         'Needs an API key': 'Нужен API-ключ',
+        'key saved': 'ключ сохранён',   // after the host of an endpoint of the user's own, around a " · "
         'Test Claude Code': 'Проверить Claude Code',
         'API key': 'API-ключ',
         'Host (base URL)': 'Хост (base URL)',
@@ -584,6 +593,7 @@
         // ── Notes & external transcripts ──
         'Saved': 'Сохранено',
         'Not saved': 'Не сохранено',
+        'Note deleted': 'Заметка удалена',
         'Editing…': 'Редактирование…',
         'Drop another tool\'s transcript of the same meeting here (.vtt, .srt, .docx, .txt, .md). Beautify takes speaker names from it and keeps our spelling of brands and terms.':
           'Перетащите сюда транскрипт той же встречи из другой программы (.vtt, .srt, .docx, .txt, .md). Beautify берёт из него имена спикеров и сохраняет наше написание брендов и терминов.',
@@ -605,6 +615,8 @@
         'Your own note on this moment, not part of the meeting. Shown in the transcript, and put into the Beautified document here as a callout. Summary and facts see it only through that document.':
           'Ваша заметка об этом моменте, не часть встречи. Показывается в транскрипте и попадает в оформленный документ на это место как выноска. «Сводка» и «Факты» видят её только через этот документ.',
         'Quote': 'Цитата',
+        // the moment a comment is attached to, above the quoted text (without one, the label is "On" alone)
+        'On': 'Момент',
         'Said by': 'Кто сказал',
         'e.g. Jane Doe': 'например, Иван Петров',
         'save ·': 'сохранить ·',
@@ -613,6 +625,7 @@
         'Heard': 'Распознано',
         'Should be': 'Должно быть',
         'Comment': 'Комментарий',
+        'Comment added': 'Комментарий добавлен',
         '(optional)': '(необязательно)',
         "e.g. product name, person's name": 'например, название продукта, имя человека',
 
@@ -785,6 +798,7 @@
         'Re-identifying speakers': 'Переопределяю спикеров',
         'Learning voices from old meetings': 'Учу голоса на старых встречах',
         'Quality': 'Качество',
+        'no confirmed meetings to test on yet': 'пока нет подтверждённых встреч для проверки',
         'No recorded meetings with speaker data in this project': 'В проекте нет записанных встреч с данными о спикерах',
         'Nobody else in this bank to merge with': 'В этом банке больше не с кем слить',
         'The voice samples and clips are removed from the bank. Transcripts keep their text; their speaker names come back as “Speaker N” after re-identifying.': 'Образцы голоса и клипы удаляются из банка. Текст транскриптов остаётся; после переопределения имена снова станут «Спикер N».',
@@ -1287,12 +1301,27 @@
         [/^(\d+) (person|people)$/, (n) => cnt(n, 'человек', 'человека', 'человек')],
         [/^(\d+) samples$/, (n) => cnt(n, 'образец', 'образца', 'образцов')],
         [/^Imported: (\d+) added, (\d+) merged, (\d+) samples$/, (a, m, s) => `Импортировано: добавлено ${a}, слито ${m}, ${cnt(s, 'образец', 'образца', 'образцов')}`],
+        // the Quality line and the thresholds of "Check quality" (Projects page): the check only shows the
+        // thresholds it works out, the bank keeps its current ones (the page asks /api/voices/eval without
+        // "save", see server.py)
+        [/^(\d+)% of (\d+) known voices? recognized in meetings left out$/, (n, m) =>
+          `${n}% из ${cnt(m, 'известного голоса', 'известных голосов', 'известных голосов')} распознано во встречах, не участвовавших в обучении`],
+        [/^(\d+)% named with confidence$/, '$1% названы уверенно'],
+        [/^Suggested thresholds \(only shown, not saved\): sure ≥ ([\d.]+), maybe ≥ ([\d.]+)$/,
+          (s, m) => `Предложенные пороги (только показываются, но не сохраняются): уверенно ≥ ${s}, вероятно ≥ ${m}`],
+        [/^Not enough confirmed meetings to calibrate yet \((\d+) of (\d+) trials\); using the default thresholds\.$/,
+          (n, m) => `Мало подтверждённых встреч для подбора порогов (${n} из ${cnt(m, 'проверки', 'проверок', 'проверок')}); используются стандартные пороги`],
+        [/^Thresholds: sure ≥ ([\d.]+) \(tuned on (\d+) tests?\)$/, (t, n) => `Пороги: уверенно ≥ ${t} (подобраны на ${cnt(n, 'проверке', 'проверках', 'проверках')})`],
+        [/^Thresholds: sure ≥ ([\d.]+) \(defaults\)$/, 'Пороги: уверенно ≥ $1 (стандартные)'],
+        [/^voice match ([\d.]+)$/, 'совпадение голоса $1'],
+        [/^same person as Speaker (\d+)$/, 'тот же человек, что и Спикер $1'],
         [/^Only this line · (.+)$/, 'Только эта строка · $1'],
         [/^Condensing what was on screen \((\d+) images\)$/, (n) => `Сжимаю заметки о том, что было на экране (${cnt(n, 'картинка', 'картинки', 'картинок')})`],
         [/^Screen notes: (\d+) images → ([\d,]+) characters$/, (n, c) => `Заметки об экране: ${cnt(n, 'картинка', 'картинки', 'картинок')} → ${c} ${pl(Number(c.replace(/,/g, '')), 'символ', 'символа', 'символов')}`],
         // numbers with units
         [/^(\d+(?:\.\d+)?) s$/, '$1 с'],
         [/^Saved (v\d+-emb\.html) \((\d+(?:\.\d+)?) MB\)$/, 'Сохранено: $1 ($2 МБ)'],
+        [/^Saved (.+) \((\d+(?:\.\d+)?) MB\)$/, 'Сохранено: $1 ($2 МБ)'],
         [/^(\d+)m (\d+)s$/, '$1 мин $2 с'],
         [/^(\d+)s$/, '$1 с'],
         [/^(\d+) min ago$/, '$1 мин назад'],
@@ -1303,6 +1332,8 @@
         [/^(\d+) lines?$/, (n) => cnt(n, 'строка', 'строки', 'строк')],
         [/^(\d+) screenshots?$/, (n) => cnt(n, 'скриншот', 'скриншота', 'скриншотов')],
         [/^(\d+) frames?$/, (n) => cnt(n, 'кадр', 'кадра', 'кадров')],
+        // auto frames are not sent to the model: they are added to the document after the run
+        [/^(\d+) frames? \(added after\)$/, (n) => `${cnt(n, 'кадр', 'кадра', 'кадров')} (добавляются после)`],
         [/^(\d+) turns?$/, (n) => cnt(n, 'реплика', 'реплики', 'реплик')],
         [/^(\d+) speakers?$/, (n) => cnt(n, 'спикер', 'спикера', 'спикеров')],
         [/^(\d+) speakers?: (.+)$/, (n, names) => `${cnt(n, 'спикер', 'спикера', 'спикеров')}: ${names}`],
@@ -1312,17 +1343,29 @@
         [/^Downloading (.+) \(first use\): (.+?)(?: of ~(.+))?$/, (l, d, tot) => `Загрузка ${l} (первый запуск): ${units(d)}${tot ? ` из ~${units(tot)}` : ''}`],
         [/^Could not download (.+?): (.+)$/, (l, e) => `Не удалось загрузить ${l}: ${tr(e)}`],
         [/^(.+) downloaded$/, '$1: загружено'],
+        // A knowledge file just saved (Projects): its name ends in .md or .txt. Not any text that ends in
+        // "saved": one with parts around " · " is translated part by part ("Recording finished · transcript
+        // saved"), and a greedy rule here took the whole of it. The page accepts a name ending in .MD too.
+        [/^(.+\.(?:md|txt)) saved$/i, '$1 сохранён'],
         [/^downloads (.+) on first use$/, (s) => `загрузит ${units(s)} при первом использовании`],
         // projects, sources, recorder
         [/^Project “(.+)” created$/, 'Проект «$1» создан'],
         [/^Transcript “(.+)” created$/, 'Транскрипт «$1» создан'],
         [/^(\d+) facts$/, (n) => cnt(n, 'факт', 'факта', 'фактов')],
         [/^Import (\d+) transcripts?$/, (n) => `Импорт: ${cnt(n, 'транскрипт', 'транскрипта', 'транскриптов')}`],
+        [/^(\d+) transcripts? imported: Beautify \/ facts are queued in Batch$/, (n) =>
+          `Импортировано транскриптов: ${n} — Beautify и факты поставлены в очередь в Batch`],
+        [/^(\d+) transcripts? imported$/, (n) => `Импортировано транскриптов: ${n}`],
+        [/^Transcripts with the same names exist elsewhere, so these stay hidden: ([\s\S]*)$/,
+          'Транскрипты с такими же именами есть в других проектах, поэтому эти скрыты: $1'],
         [/^Importing (\d+) of (\d+)…$/, 'Импорт $1 из $2…'],
         [/^Nothing yet: (.+) from the Beautify menu\.$/, (a) => `Пока пусто: «${tr(a)}» в меню «Оформить».`],
         [/^(Summary|Facts) ready · (.+)$/, (k, r) => `${k === 'Summary' ? 'Сводка готова' : 'Факты готовы'} · ${r}`],
         [/^Remove “(.+)” from the list\?$/, 'Убрать «$1» из списка?'],
         [/^(\d+) transcripts?$/, (n) => cnt(n, 'транскрипт', 'транскрипта', 'транскриптов')],
+        // the counters of the extraction and voice jobs on the Projects page ("Extracting facts · 2 of 5:")
+        [/^(\d+) of (\d+)(:?)$/, '$1 из $2$3'],
+        [/^(\d+) transcripts? extracted$/, (n) => `извлечено транскриптов: ${n}`],
         [/^(\d+) in this project$/, (n) => `в проекте: ${n}`],
         [/^Extract facts \((\d+)\)$/, 'Извлечь факты ($1)'],
         [/^(\d+) lines? added to the notes of the project “(.+)”$/, (n, f) => `${cnt(n, 'строка добавлена', 'строки добавлены', 'строк добавлено')} в заметки проекта «${f}»`],
@@ -1332,6 +1375,8 @@
         [/^Transcript · (.+)$/, 'Транскрипт · $1'],
         [/^Uploading (.+)…$/, 'Загрузка $1…'],
         [/^(.+) is ready\. Press “Transcribe file”\.$/, '$1 готов. Нажмите «Распознать файл».'],
+        [/^(.+) is ready\. Set the range if needed and press the red button\.$/,
+          '$1 готов. При необходимости задайте диапазон и нажмите красную кнопку.'],
         [/^FILE (.+)$/, 'ФАЙЛ $1'],
         [/^(.+) \(not running\)$/, '$1 (не запущено)'],
         [/^(● )?All system audio \((.+)\)$/, (dot, dev) => `${dot || ''}Весь системный звук (${dev})`],
@@ -1340,20 +1385,23 @@
         [/^sent after a (.+) s pause$/, 'отправка после паузы $1 с'],
         [/^goes to transcription after a (.+) s pause$/, 'уйдёт на распознавание после паузы $1 с'],
         [/^Transcribing ([\d.:]+(?: s)?)$/, (s) => `Распознаю ${units(s)}`],
-        [/^Transcribing ([\d.:]+(?: s)?) of speech$/, (s) => `Распознаю ${units(s)} речи`],
-        [/^([\d.:]+(?: s)?) of speech$/, (s) => `${units(s)} речи`],
+        // the duration comes in two shapes: "45.0 s" / "1:20" (fmtSec) and "45s" / "1m 20s" (fmtSpeech)
+        [/^Transcribing ((?:\d+m )?\d+s|[\d.:]+(?: s)?) of speech$/, (s) => `Распознаю ${units(dur(s))} речи`],
+        [/^((?:\d+m )?\d+s|[\d.:]+(?: s)?) of speech$/, (s) => `${units(dur(s))} речи`],
         [/^(\d+) more queued \((.+)\)$/, (n, s) => `ещё ${n} в очереди (${units(s)})`],
         [/^(\d+) chunks? queued$/, (n) => `${cnt(n, 'фрагмент', 'фрагмента', 'фрагментов')} в очереди`],
         [/^#(\d+) in line$/, '№$1 в очереди'],
         [/^The recognizer's Python can't load its models: (.+)$/, (e) => `Python распознавателя не может загрузить модели: ${tr(e)}`],
         [/^Recognizer exited with code (-?\d+)$/, 'Распознаватель завершился с кодом $1'],
         [/^exit code (-?\d+)$/, 'код выхода $1'],
-        [/^Loading Whisper (.+)$/, 'Загрузка Whisper $1'],
+        // [^·]: the recognizer's step can come with a tail (" · the first start can take a minute"),
+        // which the translator then takes part by part
+        [/^Loading Whisper ([^·]+)$/, 'Загрузка Whisper $1'],
         [/^Auto-stop set to (\d+) min$/, 'Автостоп: $1 мин'],
         [/^Already recording for (\d+) min: pick a later auto-stop$/, 'Запись идёт уже $1 мин: выберите автостоп позже'],
         [/^Clustering (\d+) voice samples$/, (n) => `Кластеризация ${cnt(n, 'образца', 'образцов', 'образцов')} голоса`],
         [/^Labelling (\d+) speakers$/, (n) => `Разметка: ${cnt(n, 'спикер', 'спикера', 'спикеров')}`],
-        [/^Loading (.+)$/, 'Загрузка $1'],
+        [/^Loading ([^·]+)$/, 'Загрузка $1'],
         [/^Unknown engine: (.+)$/, 'Неизвестный движок: $1'],
         [/^Unknown source: (.+)$/, 'Неизвестный источник: $1'],
         [/^App audio needs audio_helper \((.+)\)$/, (h) => `Для звука приложений нужен audio_helper (${tr(h)})`],
@@ -1375,6 +1423,13 @@
           .replace(' and ', ' и ')}`],
         // transcript / frames
         [/^Auto frame #(\d+)$/, 'Автокадр №$1'],
+        // The media player's status line: where it is now (with its tenth: "0:12.5"), and the range to
+        // transcribe ("range 0:00 – end" in the recorder hint, "range 0:00–1:30" under the player)
+        [/^paused at ([\d:.]+)$/, 'пауза на $1'],
+        [/^playing ([\d:.]+)$/, 'играет $1'],
+        [/^reading ([\d:.]+)$/, 'читает $1'],
+        [/^range (.+) – (.+)$/, (a, b) => `диапазон ${a} – ${tr(b)}`],
+        [/^range (.+)–(.+)$/, 'диапазон $1–$2'],
         // The label of a frame in the transcript is one text of parts around " · " ("on screen 1m 05s ·
         // shown 3× · still"): this takes the first part alone, and the translator takes the others.
         [/^on screen ([^·]+)$/, (d) => `на экране ${dur(d)}`],
@@ -1404,6 +1459,9 @@
         [/^Beautified (.+) \(v(\d+)\)$/, 'Оформлено: $1 (v$2)'],
         [/^v(\d+) \(final\)$/, 'v$1 (финальная)'],
         [/^Beautify failed: ([\s\S]*)$/, (e) => `Оформление не удалось: ${tr(e)}`],
+        // the two runs of the Beautify menu (Summary, Facts), failed with the server's reason
+        [/^Generate only summary failed: ([\s\S]*)$/, (e) => `Не удалось сгенерировать сводку: ${tr(e)}`],
+        [/^Extract facts failed: ([\s\S]*)$/, (e) => `Не удалось извлечь факты: ${tr(e)}`],
         [/^(\d+) KB generated$/, 'сгенерировано $1 КБ'],
         [/^of ([\d:]+–[\d:]+)$/, 'из $1'],
         [/^([\d:]+) to generate$/, 'генерация: $1'],
@@ -1423,7 +1481,7 @@
         [/^Claude \((.*)\) started$/, 'Claude ($1) запущен'],
         [/^Reading previous version v(\d+)$/, 'Читаю предыдущую версию v$1'],
         [/^Looking at (.+)$/, 'Смотрю $1'],
-        [/^Reading (.+)$/, 'Читаю $1'],
+        [/^Reading ([^·]+)$/, 'Читаю $1'],
         [/^Writing document \((.+) KB\)$/, 'Пишу документ ($1 КБ)'],
         [/^Editing document \(\+(.+) KB\)$/, 'Правлю документ (+$1 КБ)'],
         [/^Searching files: (.*)$/, 'Поиск по файлам: $1'],
@@ -1435,6 +1493,8 @@
         // capture
         [/^(\d+) × (\d+) at (-?\d+), (-?\d+)$/, '$1 × $2, от точки $3, $4'],
         [/^\((\d+)% × (\d+)%(?:, (.+))?\)$/, (w, h, m) => `(${w}% × ${h}%${m ? ', ' + tr(m) : ''})`],
+        // a paused video: the crop was found by its border alone (video_detect.py)
+        [/^border \(paused\)$/, 'по рамке (видео на паузе)'],
         [/^Screenshots will capture: (.+)$/, (s) => `Скриншоты будут снимать: ${tr(s)}`],
         // settings / AI picker
         [/^✓ (.+) is ready$/, '✓ $1 готов'],
@@ -1443,6 +1503,10 @@
         [/^✗ ([\s\S]+)$/, (e) => `✗ ${tr(e)}`],
         [/^Key saved \((.+)\)$/, 'Ключ сохранён ($1)'],
         [/^Saved: (.+) - type to replace$/, 'Сохранён: $1 - введите новый, чтобы заменить'],
+        // the vision model chosen on its own (the "now" form first: it would fit the generic one too)
+        [/^Auto: now (.+) · (.+)\. Describe sends the image to it\.$/,
+          (p, m) => `Авто: сейчас ${p} · ${m}. «Описать» отправляет картинку этой модели.`],
+        [/^Auto: (.+)$/, (p) => `Авто: ${tr(p)}`],
         [/^Saved, but: ([\s\S]*)$/, (p) => `Сохранено, но: ${tr(p)}`],
         [/^Add the (.+) API key$/, 'Добавьте API-ключ $1'],
         [/^Not found \(wrong model name or host\): ([\s\S]*)$/, 'Не найдено (неверное имя модели или хост): $1'],
@@ -1455,6 +1519,9 @@
           `Добавлен ${f}${n ? ` · ${cnt(n, 'спикер', 'спикера', 'спикеров')}` : ''}. Он будет использован при оформлении.`],
         [/^Removed (.+)$/, 'Удалён $1'],
         [/^Quote · (.+)$/, 'Цитата · $1'],
+        // the moment a comment is attached to, above the quoted text
+        [/^On · (.+)$/, 'Момент · $1'],
+        [/^Comment added at (.+)$/, 'Комментарий добавлен к моменту $1'],
         [/^Added to Notes: “([\s\S]*)” <-- (.+)$/, 'Добавлено в заметки: «$1» <-- $2'],
         [/^Added to Notes: “([\s\S]*)” → “([\s\S]*)”$/, 'Добавлено в заметки: «$1» → «$2»'],
       ],
